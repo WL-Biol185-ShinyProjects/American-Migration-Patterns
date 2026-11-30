@@ -232,7 +232,7 @@ explore_factors_tab <- function() {
       h1("Explore state-level relationships"),
       
       p(
-        class = "atlas-lede",
+        class = "atlas-sub",
         "From the industrial boom in Northern cities to the rise of the Sun Belt, Americans have moved in search of better opportunities, but what drives migration today? Select a state-level factor, outcome, and reporting period to uncover potential relationships, with each point representing a state. ",
         tags$figure(style = "margin: 0 0 16px;",
                     tags$img(src = "ExploreFactorsPic1.png",
@@ -299,7 +299,7 @@ migration_routes_tab <- function() {
     h1("Interstate migration routes"),
     
     p(
-      class = "atlas-lede",
+      class = "atlas-sub",
       "Every move tells a story of someone leaving one state behind to begin a new chapter in another. While demographic factors may help explain why Americans move, interstate migration routes reveal where their journeys begin and where they lead."
     ),
     
@@ -360,7 +360,7 @@ compare_states_tab <- function() {
     h1("Compare states"),
     
     p(
-      class = "atlas-lede",
+      class = "atlas-sub",
       "Same region, different migration stories. Why? Compare two states side by side to spot regional differences in migration, income, housing costs, and population growth. Can you identify potential correlations at a glance?"
     ),
     
@@ -391,7 +391,7 @@ trends_tab <- function() {
     h1("Changes over time"),
     
     p(
-      class = "atlas-lede",
+      class = "atlas-sub",
       "American migration is an evolving story shaped by changing economic conditions, opportunities, and major events like COVID-19. Did these migration patterns stand the test of time, or did new trends emerge as the country changed?"
     ),
     section_card(
