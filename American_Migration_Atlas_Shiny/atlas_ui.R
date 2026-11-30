@@ -304,11 +304,11 @@ migration_routes_tab <- function() {
     ),
     
     tags$figure(style = "margin: 0 0 16px;",
-                tags$img(src = "MigrationPic1.png",
-                         alt = "https://www.americanyawp.com/textbook/21-the-great-depression/",
+                tags$img(src = "MigrationPic2.png",
+                         alt = "https://www.planetizen.com/news/2022/05/117070-how-urban-sprawl-came-dominate-us-cities-and-how-change",
                          style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
                 tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                "A family moving in search of work in the Great Depression: https://www.americanyawp.com/textbook/21-the-great-depression/")),
+                                "An American highway amidst an urban sprawl: https://www.planetizen.com/news/2022/05/117070-how-urban-sprawl-came-dominate-us-cities-and-how-change")),
     
     # --- State/direction picker with summary boxes ---
     section_card(
@@ -363,6 +363,12 @@ compare_states_tab <- function() {
       class = "atlas-lede",
       "Same region, different migration stories. Why? Compare two states side by side to spot regional differences in migration, income, housing costs, and population growth. Can you identify potential correlations at a glance?"
     ),
+    tags$figure(style = "margin: 0 0 16px;",
+                tags$img(src = "MigrationPic1.png",
+                         alt = "https://www.americanyawp.com/textbook/21-the-great-depression/",
+                         style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
+                tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
+                                "American family moving to search for a job in the Great Depression: https://www.americanyawp.com/textbook/21-the-great-depression/ ")),
     
     section_card(
       "Side-by-side comparison",
@@ -394,6 +400,12 @@ trends_tab <- function() {
       class = "atlas-lede",
       "American migration is an evolving story shaped by changing economic conditions, opportunities, and major events like COVID-19. Did these migration patterns stand the test of time, or did new trends emerge as the country changed?"
     ),
+    tags$figure(style = "margin: 0 0 16px;",
+                tags$img(src = "TrendPic1.png",
+                         alt = "https://www.loveexploring.com/gallerylist/101073/then-and-now-incredible-photos-of-cities-past-and-present",
+                         style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
+                tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
+                                "New York City in 1900 and 2000: https://www.loveexploring.com/gallerylist/101073/then-and-now-incredible-photos-of-cities-past-and-present")),
     section_card(
       "Time-series comparison",
       div(class = "atlas-control-row",
