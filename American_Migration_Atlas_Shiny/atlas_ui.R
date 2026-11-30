@@ -233,7 +233,7 @@ explore_factors_tab <- function() {
       
       p(
         class = "atlas-lede",
-        "State macroeconomic factors play a role in affecting migration flows. We seek to explore the correlations between state-level statistics on migration flows and population growth. Some regressions like net migration and unemployment rates shows a level of correlation. However, other regressions like population growth and home value show weak correlations. Either way, this serves as a basis for finding interesting correlations to further study.",
+        "From the industrial boom in Northern cities to the rise of the Sun Belt, Americans have moved in search of better opportunities, but what drives migration today? Select a state-level factor, outcome, and reporting period to uncover potential relationships, with each point representing a state. ",
         tags$figure(style = "margin: 0 0 16px;",
                     tags$img(src = "ExploreFactorsPic1.png",
                              alt = "https://www.thoughtco.com/levittown-long-island-1435787",
@@ -300,7 +300,7 @@ migration_routes_tab <- function() {
     
     p(
       class = "atlas-lede",
-      "Every move tells a story of someone leaving one state behind to begin a new chapter in another. During the COVID-19 era, millions of Americans crossed state lines, reshaping communities across the country. Some states welcomed new residents, while others watched people leave. But where did these journeys begin, and where did they lead? Follow the migration routes to discover how states are connected through the movement of Americans."
+      "Every move tells a story of someone leaving one state behind to begin a new chapter in another. While demographic factors may help explain why Americans move, interstate migration routes reveal where their journeys begin and where they lead."
     ),
     
     tags$figure(style = "margin: 0 0 16px;",
@@ -392,7 +392,7 @@ trends_tab <- function() {
     
     p(
       class = "atlas-lede",
-      "Migration is not a single moment in time, but a story that continues to unfold. Before, during, and after the COVID-19 era, Americans experienced changes in population, economic conditions, and where they chose to live. But did these migration patterns remain the same, or did new trends emerge? Following these changes over time reveals how the movement of Americans and the characteristics of states have evolved. Compare ACS population and other measures for reference years 2019–2024, four IRS migration periods, or the separate 2020–2025 population endpoints."
+      "American migration is an evolving story shaped by changing economic conditions, opportunities, and major events like COVID-19. Did these migration patterns stand the test of time, or did new trends emerge as the country changed?"
     ),
     section_card(
       "Time-series comparison",
