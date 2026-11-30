@@ -233,11 +233,11 @@ explore_factors_tab <- function() {
       
       p(
         class = "atlas-lede",
-<<<<<<< HEAD
+
         "From the industrial boom in Northern cities to the rise of the Sun Belt, Americans have moved in search of better opportunities, but what drives migration today? Select a state-level factor, outcome, and reporting period to uncover potential relationships, with each point representing a state.",
-=======
+
         "State macroeconomic factors play a role in affecting migration flows. We seek to explore the correlations between state-level statistics on migration flows and population growth. Some regressions like net migration and unemployment rates shows a level of correlation. However, other regressions like population growth and home value show weak correlations. Either way, this serves as a basis for finding interesting correlations to further study.",
->>>>>>> f3994a529828fc7a66638db654b75f2d8fc7b7f7
+
         tags$figure(style = "margin: 0 0 16px;",
                     tags$img(src = "ExploreFactorsPic1.png",
                              alt = "https://www.thoughtco.com/levittown-long-island-1435787",
