@@ -233,9 +233,7 @@ explore_factors_tab <- function() {
       
       p(
         class = "atlas-lede",
-
-        "From the industrial boom in Northern cities to the rise of the Sun Belt, Americans have moved in search of better opportunities, but what drives migration today? Select a state-level factor, outcome, and reporting period to uncover potential relationships, with each point representing a state.",
-
+        "From the industrial boom in Northern cities to the rise of the Sun Belt, Americans have moved in search of better opportunities, but what drives migration today? Select a state-level factor, outcome, and reporting period to uncover potential relationships, with each point representing a state. ",
         tags$figure(style = "margin: 0 0 16px;",
                     tags$img(src = "ExploreFactorsPic1.png",
                              alt = "https://www.thoughtco.com/levittown-long-island-1435787",
@@ -306,11 +304,11 @@ migration_routes_tab <- function() {
     ),
     
     tags$figure(style = "margin: 0 0 16px;",
-                tags$img(src = "OverviewPic1.png",
-                         alt = "https://www.history.com/articles/immigration-united-states-timeline",
+                tags$img(src = "MigrationPic1.png",
+                         alt = "https://www.americanyawp.com/textbook/21-the-great-depression/",
                          style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
                 tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                "US immigration in the 1800s: https://www.history.com/articles/immigration-united-states-timeline")),
+                                "A family moving in search of work in the Great Depression: https://www.americanyawp.com/textbook/21-the-great-depression/")),
     
     # --- State/direction picker with summary boxes ---
     section_card(
@@ -363,7 +361,7 @@ compare_states_tab <- function() {
     
     p(
       class = "atlas-lede",
-      "Start noting things about states within the same region, and how this tab allows heavier scrutinization of correlation by glancing."
+      "Same region, different migration stories. Why? Compare two states side by side to spot regional differences in migration, income, housing costs, and population growth. Can you identify potential correlations at a glance?"
     ),
     
     section_card(
