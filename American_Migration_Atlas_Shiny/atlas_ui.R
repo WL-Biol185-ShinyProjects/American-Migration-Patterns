@@ -155,7 +155,7 @@ overview_page_header <- function() {
     "input.page == 'overview'",
     tags$header(class = "atlas-page-header",
                 h1("U.S. migration overview"),
-                p(class = "atlas-lede",
+                p(class = "atlas-sub",
                   "Where are Americans moving now? In the 1800’s, it was to the West Coast. In the late 1800’s, it was to the big cities and what is now the Rust Belt. For us, we seek to explore where Americans are moving just before and after the advent of COVID-19.  "),
                 tags$figure(style = "margin: 0 0 16px;",
                             tags$img(src = "OverviewPic1.png",
