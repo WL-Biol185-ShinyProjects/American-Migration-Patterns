@@ -871,6 +871,81 @@ body {background:#edf3f4;color:var(--ink);font-size:16px;line-height:1.6;}
 }
 @media(prefers-reduced-motion:reduce) {.atlas-story-detail {transition:none;}}
 
+
+/* Universal navy and gold palette — all page surfaces, including widgets. */
+:root {
+  --ink:#f1f5fb; --muted:#c1d0e2; --accent:#f6c76b; --accent-dark:#f6c76b;
+  --line:#405675; --soft:#203954; --warning:#ffd28a;
+  --atlas-navy:#101f35; --atlas-gold:#f6c76b;
+  --atlas-card-bg:#192e48; --atlas-control-bg:#12243b;
+}
+html,body {background:#101f35;color:var(--ink);color-scheme:dark;}
+body {background:linear-gradient(145deg,#101f35,#142841);min-height:100vh;}
+.atlas-shell,.atlas-main,.tab-content,.tab-pane {background:transparent;color:var(--ink);}
+.atlas-sidebar {background:linear-gradient(165deg,#0d1b2e,#192e48);border-right:1px solid var(--line);}
+.atlas-brand,.atlas-nav-label {color:var(--atlas-gold);}
+.atlas-sidebar .action-button {color:var(--ink);}
+.atlas-sidebar .action-button:hover {background:#2a4260;color:var(--atlas-gold);}
+.atlas-sidebar .action-button.atlas-active {background:var(--atlas-gold);color:#101f35;border-left-color:#fff0bc;}
+.atlas-main h1,.atlas-main h2,.atlas-main h3 {color:var(--atlas-gold);}
+.atlas-main .atlas-summary-heading {color:var(--atlas-gold);}
+.atlas-main .atlas-card,.team-card {background:var(--atlas-card-bg);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.2);}
+.atlas-reporting-controls,.atlas-main .atlas-selection {background:#203954;border:1px solid var(--line);}
+.kpi-grid .stat-card {background:#203954;border:1px solid #4a6080;}
+.stat-value,.atlas-selection-label {color:var(--atlas-gold);}
+.atlas-main a,.atlas-main a:visited,.team-link,.team-link:hover {color:var(--atlas-gold);}
+.atlas-main a:hover {color:#ffe5a8;}
+.atlas-main .form-control,.atlas-main .selectize-input,.atlas-main .selectize-input.full,
+.atlas-main .selectize-input.focus,.atlas-main .selectize-control.single .selectize-input.input-active {
+  background:var(--atlas-control-bg);color:var(--ink);border-color:#637b9a;box-shadow:none;
+}
+.atlas-main .selectize-input input,.atlas-main .selectize-input .item {color:var(--ink);}
+.atlas-main .selectize-control.single .selectize-input::after {border-color:var(--atlas-gold) transparent transparent;}
+.atlas-main .selectize-control.single .selectize-input.dropdown-active::after {border-color:transparent transparent var(--atlas-gold);}
+.atlas-main .selectize-dropdown,.atlas-main .selectize-dropdown .optgroup-header {background:#172c46;color:var(--ink);border-color:#637b9a;}
+.atlas-main .selectize-dropdown .active,.atlas-main .selectize-dropdown .selected {background:#f6c76b;color:#101f35;}
+.atlas-main .btn-default,.atlas-main .btn-atlas,.atlas-main a.btn {background:#142841;color:var(--atlas-gold);border-color:var(--atlas-gold);}
+.atlas-main .btn-default:hover,.atlas-main .btn-atlas:hover,.atlas-main a.btn:hover,
+.atlas-main .btn-default:active,.atlas-main .btn-atlas:active {background:var(--atlas-gold);color:#101f35;}
+.atlas-main .btn:disabled,.atlas-main .btn.disabled,.atlas-main input:disabled,.atlas-main select:disabled,
+.atlas-main .selectize-control.disabled .selectize-input {background:#263951!important;color:#aebdd0!important;border-color:#405675!important;}
+.atlas-main .atlas-alert {background:#342c25;border-left-color:var(--atlas-gold);color:#ffe1a7;}
+.atlas-main .atlas-warning {color:#ffd28a;}
+.atlas-main .atlas-card details:not(.atlas-story-detail) summary {color:var(--atlas-gold);}
+.atlas-main .dataTables_wrapper,.atlas-main .dataTables_scroll,.atlas-main .dataTables_scrollHead,
+.atlas-main .dataTables_scrollHeadInner,.atlas-main .dataTables_scrollBody {background:transparent;color:var(--ink);}
+.atlas-main table.dataTable thead th,.atlas-main table.dataTable thead td {background:#263f5d;color:var(--atlas-gold);border-color:#61728a;}
+.atlas-main table.dataTable tbody tr,.atlas-main table.dataTable tbody tr.odd {background:#192e48;color:var(--ink);}
+.atlas-main table.dataTable tbody tr:nth-child(even),.atlas-main table.dataTable tbody tr.even {background:#203954;}
+.atlas-main table.dataTable tbody tr:hover {background:#2c4868;}
+.atlas-main table.dataTable tbody td {background:transparent!important;color:var(--ink);border-color:#405675;box-shadow:none!important;}
+.atlas-main .dataTables_filter input,.atlas-main .dataTables_length select {background:var(--atlas-control-bg);color:var(--ink);border-color:#637b9a;}
+.atlas-main .dataTables_info,.atlas-main .dataTables_length,.atlas-main .dataTables_filter {color:var(--muted);}
+.atlas-main .dataTables_paginate .paginate_button {background:#142841!important;color:var(--ink)!important;}
+.atlas-main .dataTables_paginate .paginate_button.current,.atlas-main .dataTables_paginate .paginate_button:hover {background:var(--atlas-gold)!important;color:#101f35!important;border-color:var(--atlas-gold)!important;}
+.atlas-main .dataTables_paginate .paginate_button.disabled {background:#263951!important;color:#aebdd0!important;border-color:transparent!important;}
+.team-photo-shell {background:#203954;border:2px solid var(--atlas-gold);}
+.atlas-story-hero {background:linear-gradient(135deg,#0e2038,#294561);border:1px solid #536681;}
+.atlas-main .story-question {color:#fff2d4;}
+.atlas-story-detail {background:#203954;border-color:#607590;}
+.atlas-story-detail:hover,.atlas-story-detail[open] {background:#2c4868;border-color:var(--atlas-gold);}
+.story-standalone {background:#142841;}
+.story-standalone .atlas-story-detail {background:#203954;border-color:#607590;}
+.story-standalone .story-step,.story-standalone summary::after {color:var(--atlas-gold);}
+.story-standalone .atlas-story-detail:hover,.story-standalone .atlas-story-detail[open] {background:#2c4868;border-color:var(--atlas-gold);}
+.story-standalone .atlas-story-detail summary:focus-visible {outline-color:var(--atlas-gold);}
+.atlas-skip-link {background:var(--atlas-gold);color:#101f35;border-color:#101f35;}
+.key-dot {background:#78b4ff;}
+.key-partial {border-color:#78b4ff;}
+.key-fit {border-top-color:#f6b36e;}
+.atlas-main .shiny-plot-output,.atlas-main .plotly {background:var(--atlas-card-bg);}
+.atlas-main .shiny-output-error {color:#ffd28a;}
+.atlas-main .modebar {background:transparent!important;}
+.atlas-main .modebar-btn path {fill:#c1d0e2!important;}
+.atlas-main .modebar-btn:hover path,.atlas-main .modebar-btn.active path {fill:#f6c76b!important;}
+.atlas-main .selectize-input input::placeholder {color:#aebdd0;}
+@media(max-width:760px) {.atlas-sidebar {border-right:0;border-bottom:1px solid var(--line);}}
+
 "
 
 # JavaScript for two small behaviors:

@@ -108,17 +108,17 @@ data_folder <- normalizePath(folders_containing_data[1], mustWork = TRUE)
 # Read one CSV from the data folder and make sure every column has a unique,
 # non-blank name (some ACS exports have blank or repeated headings).
 read_source_csv <- function(filename) {
-# Locate the requested file andf check that it exists
+  # Locate the requested file andf check that it exists
   csv_path <- file.path(data_folder, filename)
   if (!file.exists(csv_path)) stop("Missing CSV in your app folder: ", filename)
-# Read the file into a table
+  # Read the file into a table
   csv_data <- read.csv(csv_path, check.names = FALSE, stringsAsFactors = FALSE,
                        fileEncoding = "UTF-8-BOM", na.strings = c("NA", "", "N/A"))
-# Identify and replace blank headings
+  # Identify and replace blank headings
   column_names <- names(csv_data)
   is_blank_name <- is.na(column_names) | trimws(column_names) == ""
   column_names[is_blank_name] <- paste0("unnamed_column_", which(is_blank_name))
-# Fix repeated headings and return the table
+  # Fix repeated headings and return the table
   names(csv_data) <- make.unique(column_names, sep = "_")
   csv_data
 }
@@ -265,7 +265,7 @@ get_acs_column_names <- function(year, columns_in_file) {
     poverty_total  = "Population for Whom Poverty Status Is Determined:",
     poverty_prefix = "Population for Whom Poverty Status Is Determined: "
   )
-
+  
   if (year == 2024) {                       # the 2024 export uses different headings
     columns$labor_force    <- "Civilian Population in Labor Force 16 Years and Over"
     columns$home_value     <- "Median House Value"
@@ -274,7 +274,7 @@ get_acs_column_names <- function(year, columns_in_file) {
     columns$poverty_prefix <- paste0(columns$poverty_prefix,
                                      "Ratio of Income to Poverty Level ")
   }
-
+  
   # R sometimes writes "Total.Population" instead of "Total Population".
   if (!columns$population %in% columns_in_file) columns$population <- "Total.Population"
   columns
@@ -284,12 +284,12 @@ get_acs_column_names <- function(year, columns_in_file) {
 load_acs_year <- function(year) {
   filename <- acs_filename(year)
   raw_acs <- read_source_csv(filename)
-
+  
   # Step 1: keep the 50 states.
   raw_acs$fips <- to_two_digit_fips(raw_acs$FIPS)
   raw_acs <- filter(raw_acs, fips %in% state_population$fips)
   stopifnot(nrow(raw_acs) == 50L, !anyDuplicated(raw_acs$fips))
-
+  
   # Step 2: look up this year's column headings and confirm they all exist.
   acs_columns <- get_acs_column_names(year, names(raw_acs))
   poverty_columns <- paste0(acs_columns$poverty_prefix,
@@ -302,7 +302,7 @@ load_acs_year <- function(year) {
   if (!all(required_columns %in% names(raw_acs))) {
     stop("An expected column is missing from ", filename)
   }
-
+  
   # Step 3: pull out the raw counts we need to calculate percentages.
   # [[column_name]] selects a column whose name is stored in a variable.
   civilian_labor_force <- to_number(raw_acs[[acs_columns$labor_force]])
@@ -312,7 +312,7 @@ load_acs_year <- function(year) {
   people_below_poverty_line <- to_number(raw_acs[[poverty_columns[1]]]) +
     to_number(raw_acs[[poverty_columns[2]]]) +
     to_number(raw_acs[[poverty_columns[3]]])
-
+  
   # Step 4: build the clean table for this year.
   data.frame(
     fips                     = raw_acs$fips,
@@ -353,18 +353,18 @@ stopifnot(nrow(acs_by_state_year) == 300L)
 read_irs_route_flows <- function(period_code) {
   inflow_file  <- read_source_csv(paste0("state_inflow_clean_", period_code, ".csv"))
   outflow_file <- read_source_csv(paste0("state_outflow_clean_", period_code, ".csv"))
-
+  
   required_columns <- c("year", "origin_state", "destination_state", "origin_fips",
                         "destination_fips", "tax_returns", "exemptions", "agi_thousands")
   stopifnot(all(required_columns %in% names(inflow_file)),
             all(required_columns %in% names(outflow_file)))
-
+  
   # Each origin -> destination pair may appear only once per file.
   for (irs_file in list(inflow_file, outflow_file)) {
     if (anyDuplicated(paste(irs_file$origin_fips, irs_file$destination_fips)))
       stop("Duplicate origin-destination pairs in IRS file")
   }
-
+  
   # Check that both files list the same routes with the same counts.
   inflow_route_keys  <- paste(to_two_digit_fips(inflow_file$origin_fips),
                               to_two_digit_fips(inflow_file$destination_fips))
@@ -372,7 +372,7 @@ read_irs_route_flows <- function(period_code) {
                               to_two_digit_fips(outflow_file$destination_fips))
   if (!setequal(inflow_route_keys, outflow_route_keys))
     stop("Inflow and outflow route pairs differ in ", period_code)
-
+  
   outflow_file_same_order <- outflow_file[match(inflow_route_keys, outflow_route_keys), ,
                                           drop = FALSE]
   for (count_column in c("tax_returns", "exemptions")) {
@@ -381,7 +381,7 @@ read_irs_route_flows <- function(period_code) {
     if (!isTRUE(all.equal(inflow_counts, outflow_counts, check.attributes = FALSE)))
       stop("IRS inflow/outflow counts disagree for ", count_column, " in ", period_code)
   }
-
+  
   # Build the master route table from the inflow file.
   # (A few routes differ by $1,000 of AGI between files; we keep the inflow value.)
   data.frame(
@@ -403,7 +403,7 @@ summarize_irs_state_totals <- function(route_flows, period_code) {
   # The routes involve 50 states + D.C. (D.C. is a valid partner, but is not
   # shown as its own state on the map).
   stopifnot(length(union(route_flows$origin_fips, route_flows$destination_fips)) == 51L)
-
+  
   # Total people moving INTO each state (group the routes by destination).
   # missing_inflow_routes = routes with no reported count (suppressed or absent).
   incoming_totals <- route_flows %>%
@@ -413,7 +413,7 @@ summarize_irs_state_totals <- function(route_flows, period_code) {
       inflow_exemptions     = sum(exemptions, na.rm = TRUE),
       missing_inflow_routes = ROUTES_PER_STATE - sum(is.finite(exemptions))
     )
-
+  
   # Total people moving OUT OF each state (group the routes by origin).
   outgoing_totals <- route_flows %>%
     group_by(origin_fips) %>%
@@ -422,7 +422,7 @@ summarize_irs_state_totals <- function(route_flows, period_code) {
       outflow_exemptions     = sum(exemptions, na.rm = TRUE),
       missing_outflow_routes = ROUTES_PER_STATE - sum(is.finite(exemptions))
     )
-
+  
   # Attach both to the 50 states. A state that never appears has no reported
   # routes, so it gets zero totals and "all 50 routes missing".
   state_totals <- state_population %>%
@@ -438,7 +438,7 @@ summarize_irs_state_totals <- function(route_flows, period_code) {
       missing_outflow_routes = coalesce(missing_outflow_routes, ROUTES_PER_STATE),
       irs_period             = period_code
     )
-
+  
   # Calculate the headline measures.
   #   net = people in - people out
   #   "per 1,000" = that number / the state's 2020 population x 1,000
@@ -601,16 +601,18 @@ safe_correlation <- function(x_values, y_values, minimum_states = 4) {
 
 # Shared look for every ggplot chart. Change colors/fonts here, not in the plots.
 atlas_chart_theme <- function() {
-  theme_minimal(base_size = 12, base_family = "sans") +
+  theme_minimal(base_size = 13, base_family = "sans") +
     theme(
-      text = element_text(color = "#182c3d"),
-      axis.text = element_text(color = "#526372"),
-      axis.title = element_text(size = 11),
+      text = element_text(color = "#f1f5fb"),
+      axis.text = element_text(color = "#c1d0e2"),
+      axis.title = element_text(size = 12, color = "#f1f5fb"),
       panel.grid.minor = element_blank(),
-      panel.grid.major = element_line(color = "#e4e9ed", linewidth = 0.3),
-      plot.background = element_rect(fill = "white", color = NA),
-      panel.background = element_rect(fill = "white", color = NA),
-      plot.caption = element_text(color = "#526372", hjust = 0),
+      panel.grid.major = element_line(color = "#405675", linewidth = 0.3),
+      plot.background = element_rect(fill = "#192e48", color = NA),
+      panel.background = element_rect(fill = "#192e48", color = NA),
+      legend.background = element_rect(fill = "#192e48", color = NA),
+      legend.key = element_rect(fill = "#192e48", color = NA),
+      plot.caption = element_text(color = "#c1d0e2", hjust = 0),
       legend.position = "bottom"
     )
 }
@@ -673,7 +675,7 @@ build_period_note <- function(metric_keys, irs_period_code, acs_year, warning_te
                     irs_period_code = irs_period_code, acs_year = acs_year,
                     USE.NAMES = FALSE)
   includes_irs_measure <- any(metric_keys %in% irs_metric_keys)
-
+  
   div(class = "atlas-period-note",
       tags$strong(paste(unique(periods), collapse = " | ")),
       if (includes_irs_measure) tags$span(class = "atlas-definition", irs_definition_text),
@@ -725,7 +727,7 @@ render_team_portrait <- function(filename, alt_text, alternate_filename = filena
 # A reactive() is a calculation that automatically re-runs when its inputs change.
 
 server <- function(input, output, session) {
-
+  
   # ===========================================================================
   # A. NAVIGATION (sidebar buttons switch pages)
   # ===========================================================================
@@ -743,45 +745,45 @@ server <- function(input, output, session) {
       })
     })
   }
-
+  
   # Tell the browser which page is open so the sidebar can highlight its button.
   observe({
     req(input$page)
     session$sendCustomMessage("atlas-active-page", input$page)
   })
-
-
+  
+  
   # ===========================================================================
   # B. SHARED DATA (used by several tabs)
   # ===========================================================================
-
+  
   # The state the person last clicked on the map (or chose in the route menu).
   clicked_state_abbr <- reactiveVal("SC")
   observeEvent(input$route_state, {
     if (input$route_state %in% state_population$abbr) clicked_state_abbr(input$route_state)
   }, ignoreInit = TRUE)
-
+  
   # THE MAIN TABLE: one row per state, for the ACS year and IRS period chosen in
   # the top controls. Built by joining three tables on the state FIPS code:
   #   state_population  +  acs_by_state_year (one year)  +  irs_state_totals (one period)
   state_metrics <- reactive({
     acs_for_selected_year   <- filter(acs_by_state_year, acs_year == as.integer(input$acs_year))
     irs_for_selected_period <- filter(irs_state_totals, irs_period == input$irs_period)
-
+    
     merged_table <- state_population %>%
       inner_join(acs_for_selected_year, by = "fips") %>%
       inner_join(irs_for_selected_period, by = "fips") %>%
       arrange(state)
-
+    
     validate(need(nrow(merged_table) == 50, "Expected 50 states in the merged dataset."))
     merged_table
   })
-
-
+  
+  
   # ===========================================================================
   # C. OVERVIEW TAB  (atlas_ui.R: overview_tab)
   # ===========================================================================
-
+  
   # Note above the map describing the period behind the chosen measure.
   output$map_period_note <- renderUI({
     metric_key <- input$map_metric
@@ -792,17 +794,17 @@ server <- function(input, output, session) {
     }
     build_period_note(metric_key, input$irs_period, input$acs_year, explanation)
   })
-
+  
   # --- The map: states colored by the measure picked in "Map measure" ---------
   output$state_map <- renderPlotly({
     metric_key <- input$map_metric
     req(metric_key)
-
+    
     # Step 1: add the chosen measure to the state table as a column named `value`.
     map_data <- state_metrics()
     map_data$value <- get_metric_values(map_data, metric_key)
     req(nrow(map_data) == 50L)
-
+    
     # Step 2: build the text shown when hovering over a state.
     metric_label <- metric_labels[[metric_key]]
     formatted_values <- vapply(map_data$value, format_metric_value, character(1),
@@ -815,7 +817,7 @@ server <- function(input, output, session) {
       "<br>2020–2025 population growth: ",
       format_number(map_data$population_growth_pct, 2), "%"
     )
-
+    
     # Step 3: choose the color range (two-color for net measures, blues otherwise).
     color_scale <- build_map_color_scale(map_data$value,
                                          is_diverging = metric_key %in% diverging_metric_keys)
@@ -824,11 +826,11 @@ server <- function(input, output, session) {
     } else {
       "Value"
     }
-
+    
     # Step 4: draw the states that have a value...
     states_with_value    <- filter(map_data, is.finite(value))
     states_without_value <- filter(map_data, !is.finite(value))
-
+    
     state_map <- plot_ly(
       data = states_with_value,
       type = "choropleth",
@@ -846,7 +848,7 @@ server <- function(input, output, session) {
       colorbar = list(
         title = list(text = legend_title, side = "top"),
         thickness = 15, len = 0.67, x = 1.01, y = 0.5,
-        tickfont = list(size = 11, color = "#526372"),
+        tickfont = list(size = 12, color = "#c1d0e2"),
         outlinewidth = 0
       ),
       source = "state_choropleth",
@@ -864,11 +866,12 @@ server <- function(input, output, session) {
         margin = list(l = 0, r = 95, t = 8, b = 0),
         paper_bgcolor = "rgba(0,0,0,0)",
         plot_bgcolor = "rgba(0,0,0,0)",
-        font = list(family = "Arial, sans-serif", color = "#182c3d")
+        font = list(family = "Arial, sans-serif", color = "#f1f5fb"),
+        hoverlabel = list(bgcolor = "#101f35", font = list(color = "#f1f5fb"))
       ) %>%
       config(displaylogo = FALSE, responsive = TRUE, scrollZoom = FALSE,
              modeBarButtonsToRemove = c("lasso2d", "select2d"))
-
+    
     # ...and paint any states with no data gray.
     if (nrow(states_without_value) > 0L) {
       state_map <- add_trace(
@@ -884,7 +887,7 @@ server <- function(input, output, session) {
     }
     state_map
   })
-
+  
   # Small note under the map (gray = no data, partial-total warning).
   output$map_source_note <- renderUI({
     number_of_partial_states <- sum(state_metrics()$has_missing_routes)
@@ -895,13 +898,13 @@ server <- function(input, output, session) {
           paste(number_of_partial_states,
                 "states have partial IRS totals; hover over states for flags."))
   })
-
+  
   # Clicking a state on the map selects it (the click payload may identify the
   # state in any of three fields, so check each one).
   observeEvent(event_data("plotly_click", source = "state_choropleth"), {
     click_info <- event_data("plotly_click", source = "state_choropleth")
     if (is.null(click_info) || nrow(click_info) == 0L) return()
-
+    
     clicked_abbr <- NULL
     for (field_name in c("location", "customdata", "key")) {
       if (field_name %in% names(click_info)) {
@@ -918,12 +921,12 @@ server <- function(input, output, session) {
       updateSelectInput(session, "route_state", selected = clicked_abbr)
     }
   })
-
+  
   # Summary strip for the clicked state, shown under the map.
   output$selected_details <- renderUI({
     clicked_state <- filter(state_metrics(), abbr == clicked_state_abbr())
     if (!nrow(clicked_state)) return(NULL)
-
+    
     div(class = "atlas-selection",
         tags$span(class = "atlas-selection-label", "Selected state"),
         tags$b(paste0(clicked_state$state, " (", clicked_state$abbr, ")")), tags$br(),
@@ -937,14 +940,14 @@ server <- function(input, output, session) {
                     " suppressed/missing inbound or outbound records")
     )
   })
-
+  
   # Four summary boxes: biggest gainer, biggest loser, fastest growth, etc.
   output$overview_kpis <- renderUI({
     states <- state_metrics()
     biggest_net_gain <- states[which.max(states$net_per_1000), ]
     biggest_net_loss <- states[which.min(states$net_per_1000), ]
     fastest_growing  <- states[which.max(states$population_growth_pct), ]
-
+    
     div(class = "kpi-grid",
         stat_box("States with reported net gains",
                  paste0(sum(states$net_exemptions > 0), " / 50"),
@@ -958,12 +961,12 @@ server <- function(input, output, session) {
                  paste(fastest_growing$state, "· 2020–2025"))
     )
   })
-
+  
   output$ranking_period_note <- renderUI({
     build_period_note("net_per_1000", input$irs_period, input$acs_year,
                       "* indicates partial IRS totals. Rankings use reported totals, including partial states.")
   })
-
+  
   # Bar chart: the 6 states with the highest and the 6 with the lowest net migration.
   output$net_rank_plot <- renderPlot({
     states_ranked_high_to_low <- arrange(state_metrics(), desc(net_per_1000))
@@ -973,21 +976,21 @@ server <- function(input, output, session) {
                                           ifelse(top_and_bottom_states$has_missing_routes, " *", ""))
     top_and_bottom_states$gain_or_loss <- ifelse(top_and_bottom_states$net_per_1000 >= 0,
                                                  "Net gain", "Net loss")
-
+    
     ggplot(top_and_bottom_states,
            aes(reorder(label, net_per_1000), net_per_1000, fill = gain_or_loss)) +
       geom_bar(stat = "identity", width = .7) + coord_flip() +
-      scale_fill_manual(values = c("Net gain" = "#2459aa", "Net loss" = "#b46228")) +
+      scale_fill_manual(values = c("Net gain" = "#78b4ff", "Net loss" = "#f6b36e")) +
       labs(x = NULL, y = metric_labels[["net_per_1000"]], caption = "* Partial IRS route data") +
       atlas_chart_theme() +
       theme(legend.position = "none", panel.grid.major.y = element_blank())
   })
-
-
+  
+  
   # ===========================================================================
   # D. EXPLORE FACTORS TAB  (atlas_ui.R: explore_factors_tab)
   # ===========================================================================
-
+  
   # One row per state with the chosen factor (x_value) and outcome (y_value).
   # States missing either value are dropped.
   scatter_data <- reactive({
@@ -995,19 +998,19 @@ server <- function(input, output, session) {
     plot_data$x_value <- get_metric_values(plot_data, input$x_metric)
     plot_data$y_value <- get_metric_values(plot_data, input$y_metric)
     plot_data <- filter(plot_data, is.finite(x_value), is.finite(y_value))
-
+    
     plot_data$hover_text <- paste0(
       plot_data$state,
       "<br>", metric_labels[[input$x_metric]], ": ", round(plot_data$x_value, 2),
       "<br>", metric_labels[[input$y_metric]], ": ", round(plot_data$y_value, 2))
     plot_data
   })
-
+  
   # The note above the scatterplot and the correlation table is the same.
   scatter_period_note_ui <- reactive({
     plot_data <- scatter_data()
     outcome_is_irs <- input$y_metric %in% irs_metric_keys
-
+    
     warning_text <- paste("The ACS and IRS have different reporting windows.")
     if (outcome_is_irs) {
       warning_text <- paste(warning_text, sum(plot_data$has_missing_routes),
@@ -1018,16 +1021,16 @@ server <- function(input, output, session) {
   })
   output$scatter_period_note     <- renderUI(scatter_period_note_ui())
   output$correlation_period_note <- renderUI(scatter_period_note_ui())
-
+  
   # Scatterplot: one dot per state, plus a dashed best-fit line.
   output$scatter_plot <- renderPlotly({
     plot_data <- scatter_data()
     validate(need(nrow(plot_data) >= 3 && sd(plot_data$x_value) > 0 && sd(plot_data$y_value) > 0,
                   "Not enough variation for a scatterplot."))
-
+    
     outcome_is_irs <- input$y_metric %in% irs_metric_keys
     is_partial_state <- outcome_is_irs & plot_data$has_missing_routes   # open-diamond dots
-
+    
     # Add the reporting periods (and partial-data warning) to the hover text.
     plot_data$hover_text <- paste0(
       plot_data$hover_text,
@@ -1040,34 +1043,35 @@ server <- function(input, output, session) {
                       " outgoing routes missing/unreported"),
                "<br>All 50 inbound and 50 outbound N2 routes reported")
       else "")
-
+    
     # Best-fit straight line: y = intercept + slope * x
     linear_fit <- lm(y_value ~ x_value, data = plot_data)
     fit_line <- data.frame(x_value = range(plot_data$x_value))
     fit_line$y_value <- predict(linear_fit, newdata = fit_line)
-
+    
     scatter <- plot_ly(plot_data, x = ~x_value, y = ~y_value, text = ~hover_text,
                        customdata = ~abbr, type = "scatter", mode = "markers",
                        hoverinfo = "text",
-                       marker = list(color = "#2459aa",
+                       marker = list(color = "#78b4ff",
                                      symbol = ifelse(is_partial_state, "diamond-open", "circle"),
                                      size = 11, line = list(width = 1.5)),
                        source = "scatter", showlegend = FALSE)
     scatter <- add_lines(scatter, data = fit_line, x = ~x_value, y = ~y_value,
                          inherit = FALSE, hoverinfo = "skip", showlegend = FALSE,
-                         line = list(color = "#b46228", dash = "dash", width = 3))
-
+                         line = list(color = "#f6b36e", dash = "dash", width = 3))
+    
     layout(scatter,
            xaxis = list(title = metric_labels[[input$x_metric]], automargin = TRUE,
-                        gridcolor = "#e4e9ed", zeroline = FALSE),
+                        gridcolor = "#405675", zeroline = FALSE),
            yaxis = list(title = metric_labels[[input$y_metric]], automargin = TRUE,
-                        gridcolor = "#e4e9ed", zeroline = FALSE),
+                        gridcolor = "#405675", zeroline = FALSE),
            margin = list(l = 70, r = 15, b = 85, t = 15),
-           paper_bgcolor = "white", plot_bgcolor = "white",
-           font = list(family = "Arial, sans-serif", size = 12, color = "#182c3d")) %>%
+           paper_bgcolor = "#192e48", plot_bgcolor = "#192e48",
+           font = list(family = "Arial, sans-serif", size = 13, color = "#f1f5fb"),
+           hoverlabel = list(bgcolor = "#101f35", font = list(color = "#f1f5fb"))) %>%
       config(displaylogo = FALSE, responsive = TRUE)
   })
-
+  
   # Clicking a dot selects that state.
   observeEvent(event_data("plotly_click", source = "scatter"), {
     click_info <- event_data("plotly_click", source = "scatter")
@@ -1076,7 +1080,7 @@ server <- function(input, output, session) {
       if (clicked_abbr %in% state_population$abbr) clicked_state_abbr(clicked_abbr)
     }
   })
-
+  
   # Four boxes under the scatterplot: correlation r, R-squared, p-value, count.
   output$scatter_statistics <- renderUI({
     plot_data <- scatter_data()
@@ -1085,13 +1089,13 @@ server <- function(input, output, session) {
     }
     correlation_test <- cor.test(plot_data$x_value, plot_data$y_value, method = "pearson")
     correlation_r <- unname(correlation_test$estimate)
-
+    
     strength_label <-
       if (abs(correlation_r) < .1) "Near-zero linear"
-      else if (abs(correlation_r) < .3) "Weak"
-      else if (abs(correlation_r) < .5) "Moderate"
-      else "Relatively strong"
-
+    else if (abs(correlation_r) < .3) "Weak"
+    else if (abs(correlation_r) < .5) "Moderate"
+    else "Relatively strong"
+    
     div(class = "kpi-grid",
         stat_box("Pearson correlation (r)", format_signed(correlation_r, 3)),
         stat_box("Simple linear R²", format_number(correlation_r^2, 3)),
@@ -1099,17 +1103,17 @@ server <- function(input, output, session) {
         stat_box("States plotted", as.character(nrow(plot_data)), strength_label)
     )
   })
-
+  
   # Table: how strongly EVERY factor correlates with the chosen outcome.
   output$correlation_table <- renderDT({
     states <- state_metrics()
     outcome_values <- get_metric_values(states, input$y_metric)
     factor_keys <- unname(x_axis_choices)
-
+    
     correlations <- vapply(factor_keys, function(factor_key) {
       safe_correlation(get_metric_values(states, factor_key), outcome_values)
     }, numeric(1), USE.NAMES = FALSE)
-
+    
     correlation_table <- data.frame(
       Factor = unname(metric_labels[factor_keys]),
       `Pearson r` = round(correlations, 3),
@@ -1120,7 +1124,7 @@ server <- function(input, output, session) {
     datatable(correlation_table, rownames = FALSE,
               options = list(pageLength = 9, dom = "t", ordering = FALSE))
   })
-
+  
   # Download the dots shown in the scatterplot.
   output$download_scatter <- downloadHandler(
     filename = function() paste0("scatter_", input$x_metric, "_vs_", input$y_metric, ".csv"),
@@ -1130,19 +1134,19 @@ server <- function(input, output, session) {
       write.csv(download_data, file, row.names = FALSE)
     }
   )
-
-
+  
+  
   # ===========================================================================
   # E. MIGRATION ROUTES TAB  (atlas_ui.R: migration_routes_tab)
   # ===========================================================================
-
+  
   # All routes into (or out of) the chosen state in the chosen IRS period,
   # largest first. Adds `partner_state` = the state on the OTHER end of the route.
   routes_for_selected_state <- reactive({
     routes_in_period <- filter(irs_route_flows, irs_period == input$irs_period)
     selected_fips <- state_population$fips[match(input$route_state, state_population$abbr)]
     req(length(selected_fips) == 1L, !is.na(selected_fips))
-
+    
     if (input$route_direction == "in") {
       routes <- filter(routes_in_period, destination_fips == selected_fips)
       routes$partner_state <- routes$origin_state
@@ -1152,19 +1156,19 @@ server <- function(input, output, session) {
     }
     arrange(routes, desc(exemptions))
   })
-
+  
   # The 10 largest routes that have a reported count (for the bar chart).
   top_10_routes <- reactive({
     routes_for_selected_state() %>%
       filter(is.finite(exemptions)) %>%
       head(10)
   })
-
+  
   # Four summary boxes for the chosen state.
   output$route_kpis <- renderUI({
     chosen_state <- filter(state_metrics(), abbr == input$route_state)
     if (!nrow(chosen_state)) return(NULL)
-
+    
     div(class = "kpi-grid",
         stat_box("Incoming migration proxy (N2)", format_number(chosen_state$inflow_exemptions)),
         stat_box("Outgoing migration proxy (N2)", format_number(chosen_state$outflow_exemptions)),
@@ -1174,7 +1178,7 @@ server <- function(input, output, session) {
         stat_box("Net per 1,000 (2020 base)", format_signed(chosen_state$net_per_1000, 2))
     )
   })
-
+  
   output$route_chart_period_note <- renderUI({
     build_period_note("inflow_exemptions", input$irs_period, input$acs_year,
                       "Chart: ten largest routes with reported N2. Table: all available route records.")
@@ -1183,13 +1187,13 @@ server <- function(input, output, session) {
     build_period_note("inflow_exemptions", input$irs_period, input$acs_year,
                       "Missing values are shown as N/A. Omitted source pairs cannot appear as records.")
   })
-
+  
   # Bar chart of the ten largest routes.
   output$route_bar <- renderPlot({
     largest_routes <- top_10_routes()
     validate(need(nrow(largest_routes) > 0, "No valid interstate route records available."))
-
-    bar_color <- if (input$route_direction == "in") "#2459aa" else "#b46228"
+    
+    bar_color <- if (input$route_direction == "in") "#78b4ff" else "#f6b36e"
     ggplot(largest_routes, aes(x = reorder(partner_state, exemptions), y = exemptions)) +
       geom_bar(stat = "identity", fill = bar_color, width = .75) + coord_flip() +
       labs(x = NULL, y = "Reported IRS exemptions (N2)") +
@@ -1198,7 +1202,7 @@ server <- function(input, output, session) {
       theme(panel.grid.major.y = element_blank(),
             plot.margin = margin(10, 15, 10, 5))
   })
-
+  
   # Table of every route (including routes with missing counts).
   output$route_table <- renderDT({
     routes <- routes_for_selected_state()
@@ -1211,30 +1215,30 @@ server <- function(input, output, session) {
                       ifelse(!is.finite(routes$tax_returns) | !is.finite(routes$agi_thousands),
                              "Other field unreported", "Reported")),
       check.names = FALSE)
-
+    
     datatable(route_table, rownames = FALSE,
               options = list(pageLength = 10, lengthMenu = c(10, 25, 50), scrollX = TRUE,
                              dom = "lftip", order = list(),
                              columnDefs = list(list(targets = "_all", defaultContent = "N/A"))))
   })
-
-
+  
+  
   # ===========================================================================
   # F. COMPARE STATES TAB  (atlas_ui.R: compare_states_tab)
   # ===========================================================================
-
+  
   output$comparison_period_note <- renderUI({
     build_period_note(c("net_per_1000", "median_household_income", "population_growth_pct"),
                       input$irs_period, input$acs_year)
   })
-
+  
   # Side-by-side table: one row per measure, one column per state.
   output$state_comparison <- renderDT({
     states <- state_metrics()
     state_one <- filter(states, abbr == input$state_a)
     state_two <- filter(states, abbr == input$state_b)
     req(nrow(state_one) == 1L, nrow(state_two) == 1L)
-
+    
     comparison_table <- data.frame(
       Measure = unname(metric_labels[comparison_metric_keys]),
       state_one_values = vapply(comparison_metric_keys, function(metric_key)
@@ -1249,34 +1253,34 @@ server <- function(input, output, session) {
       state_two_values = as.character(state_two$missing_inflow_routes + state_two$missing_outflow_routes)
     )
     comparison_table <- rbind(comparison_table, missing_routes_row)
-
+    
     # Use the state names as the column headings.
     names(comparison_table)[2:3] <- c(state_one$state, state_two$state)
-
+    
     datatable(comparison_table, rownames = FALSE,
               options = list(pageLength = 18, dom = "t", ordering = FALSE))
   })
-
-
+  
+  
   # ===========================================================================
   # G. TRENDS TAB  (atlas_ui.R: trends_tab)
   # ===========================================================================
-
+  
   output$trend_period_note <- renderUI(build_trend_period_note(input$trend_metric))
-
+  
   # Data for the line chart. Always has columns: state, year, value
   # (plus extra columns that depend on which measure was chosen).
   trend_data <- reactive({
     chosen_abbrs <- c(input$trend_state_a, input$trend_state_b)
     metric_key <- input$trend_metric
     state_names <- select(state_population, fips, state, abbr)
-
+    
     # (1) ACS population change: % change from each state's ACS 2020 population.
     if (metric_key == "pop_index") {
       acs_2020_population <- acs_by_state_year %>%
         filter(acs_year == 2020) %>%
         select(fips, baseline_population = acs_population)
-
+      
       acs_with_change <- acs_by_state_year %>%
         left_join(acs_2020_population, by = "fips") %>%
         left_join(state_names, by = "fips") %>%
@@ -1284,12 +1288,12 @@ server <- function(input, output, session) {
         mutate(value = ifelse(is.finite(baseline_population) & baseline_population > 0,
                               100 * (acs_population / baseline_population - 1), NA_real_)) %>%
         arrange(state, acs_year)
-
+      
       return(data.frame(state = acs_with_change$state, year = acs_with_change$acs_year,
                         value = acs_with_change$value,
                         population = acs_with_change$acs_population))
     }
-
+    
     # (2) Population endpoints: only two real observations (2020 and 2025).
     if (metric_key == "pop_endpoints") {
       chosen_states <- filter(state_population, abbr %in% chosen_abbrs)
@@ -1299,13 +1303,13 @@ server <- function(input, output, session) {
       # No invented annual values between 2020 and 2025.
       return(bind_rows(year_2020_row, year_2025_row) %>% arrange(state, year))
     }
-
+    
     # (3) IRS migration measures: one point per IRS period (plotted at its end year).
     if (metric_key %in% irs_metric_keys) {
       irs_for_chosen_states <- irs_state_totals %>%
         left_join(state_names, by = "fips") %>%
         filter(abbr %in% chosen_abbrs)
-
+      
       return(data.frame(
         state = irs_for_chosen_states$state,
         year = unname(irs_period_end_year[irs_for_chosen_states$irs_period]),
@@ -1316,7 +1320,7 @@ server <- function(input, output, session) {
         missing_outflow_routes = irs_for_chosen_states$missing_outflow_routes
       ))
     }
-
+    
     # (4) Any other ACS measure: one point per ACS year.
     acs_for_chosen_states <- acs_by_state_year %>%
       left_join(state_names, by = "fips") %>%
@@ -1324,15 +1328,15 @@ server <- function(input, output, session) {
     data.frame(state = acs_for_chosen_states$state, year = acs_for_chosen_states$acs_year,
                value = acs_for_chosen_states[[metric_key]])
   })
-
+  
   # Line chart comparing the two chosen states over time.
   output$trend_plot <- renderPlotly({
     metric_key <- input$trend_metric
     is_irs_metric <- metric_key %in% irs_metric_keys
-
+    
     plot_data <- filter(trend_data(), is.finite(value))
     validate(need(nrow(plot_data) > 0, "No observations available for this indicator."))
-
+    
     # Hover text depends on which kind of measure is shown.
     plot_data$partial <- if (is_irs_metric) plot_data$has_missing_routes else FALSE
     plot_data$tooltip <- paste0(plot_data$state, " · ", plot_data$year, ": ",
@@ -1361,7 +1365,7 @@ server <- function(input, output, session) {
         "<br>", metric_labels[[metric_key]], ": ", format_number(plot_data$value, 2))
     }
     plot_data <- arrange(plot_data, state, year)
-
+    
     # Y-axis title.
     y_axis_title <- if (metric_key == "pop_index") {
       "ACS population change from ACS 2020 (%)"
@@ -1370,14 +1374,14 @@ server <- function(input, output, session) {
     } else {
       metric_labels[[metric_key]]
     }
-
+    
     trend_chart <- ggplot(plot_data, aes(year, value, color = state, group = state, text = tooltip)) +
       geom_line(linewidth = 1.1) + geom_point(aes(shape = partial), size = 3.2) +
       scale_shape_manual(values = c("FALSE" = 16, "TRUE" = 5),
                          breaks = c(FALSE, TRUE),
                          labels = c("Complete routes", "Partial routes"),
                          name = "IRS coverage") +
-      scale_color_manual(values = c("#2459aa", "#b46228")) +
+      scale_color_manual(values = c("#78b4ff", "#f6b36e")) +
       scale_x_continuous(breaks = sort(unique(plot_data$year))) +
       scale_y_continuous(labels = function(y_values)
         format(y_values, big.mark = ",", scientific = FALSE, trim = TRUE)) +
@@ -1386,13 +1390,17 @@ server <- function(input, output, session) {
       atlas_chart_theme() +
       theme(legend.position = "bottom", panel.grid.minor = element_blank())
     if (!any(plot_data$partial)) trend_chart <- trend_chart + guides(shape = "none")
-
+    
     ggplotly(trend_chart, tooltip = "text", source = "trends") %>%
-      layout(margin = list(l = 75, r = 15, b = 65, t = 15)) %>%
+      layout(margin = list(l = 75, r = 15, b = 65, t = 15),
+             paper_bgcolor = "#192e48", plot_bgcolor = "#192e48",
+             font = list(color = "#f1f5fb"),
+             legend = list(bgcolor = "#192e48", font = list(color = "#f1f5fb")),
+             hoverlabel = list(bgcolor = "#101f35", font = list(color = "#f1f5fb"))) %>%
       config(displaylogo = FALSE, responsive = TRUE)
   })
-
-
+  
+  
   # ===========================================================================
   # H. ABOUT US TAB  (atlas_ui.R: about_tab)
   # ===========================================================================
@@ -1412,12 +1420,12 @@ server <- function(input, output, session) {
                                                  portrait$alternate_file)
     })
   }
-
-
+  
+  
   # ===========================================================================
   # I. DATA & METHODS TAB  (atlas_ui.R: data_and_methods_tab)
   # ===========================================================================
-
+  
   # One download link per original CSV: copies the file unchanged.
   for (csv_filename in source_files) {
     local({
@@ -1430,7 +1438,7 @@ server <- function(input, output, session) {
         })
     })
   }
-
+  
   # Export the main state table for the selected ACS year and IRS period.
   output$download_master <- downloadHandler(
     filename = function() paste0("american_migration_clean_", input$irs_period,
