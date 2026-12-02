@@ -49,6 +49,28 @@ section_card <- function(title, ..., subtitle = NULL) {
                if (!is.null(subtitle)) p(class = "atlas-sub", subtitle), ...)
 }
 
+# Narrative cards use native HTML disclosure controls: no server input or new
+# package is required. Questions remain visible; context opens on demand.
+story_detail <- function(label, heading, copy) {
+  tags$details(class = "atlas-story-detail",
+               tags$summary(tags$span(class = "story-step", label),
+                            tags$span(class = "story-step-title", heading)),
+               p(copy))
+}
+
+story_hero <- function(kicker, question, lead, image, image_alt, credit, url, ...) {
+  tags$section(class = "atlas-story-hero",
+               div(class = "story-copy",
+                   div(class = "story-kicker", kicker),
+                   h2(class = "story-question", question),
+                   p(class = "story-lead", lead),
+                   div(class = "story-disclosures", ...)),
+               tags$figure(class = "story-figure",
+                           tags$img(src = image, alt = image_alt),
+                           tags$figcaption(credit, " · ",
+                                           tags$a(href = url, target = "_blank", rel = "noopener noreferrer", "Image source"))))
+}
+
 # A big-number summary box (label, value, small detail line).
 # NOTE: atlas_server.R also uses this function to draw its summary boxes.
 stat_box <- function(label, value, detail = "") {
@@ -155,14 +177,17 @@ overview_page_header <- function() {
     "input.page == 'overview'",
     tags$header(class = "atlas-page-header",
                 h1("U.S. migration overview"),
-                p(class = "atlas-sub",
-                  "Where are Americans moving now? In the 1800’s, it was to the West Coast. In the late 1800’s, it was to the big cities and what is now the Rust Belt. For us, we seek to explore where Americans are moving just before and after the advent of COVID-19.  "),
-                tags$figure(style = "margin: 0 0 16px;",
-                            tags$img(src = "OverviewPic1.png",
-                                     alt = "https://www.history.com/articles/immigration-united-states-timeline",
-                                     style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
-                            tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                            "US immigration in the 1800s: https://www.history.com/articles/immigration-united-states-timeline"))))
+                story_hero(
+                  "01 / THE BIG PICTURE", "Where are Americans moving now?",
+                  "Explore how interstate migration changed around the COVID-19 era. Open a chapter of the migration story, then explore the map below.",
+                  "OverviewPic1.png", "Crowds aboard a ship during historical immigration to the United States",
+                  "U.S. immigration in the 1800s", "https://www.history.com/articles/immigration-united-states-timeline",
+                  story_detail("1800s", "Westward expansion",
+                               "Americans moved west in search of land and opportunity."),
+                  story_detail("Late 1800s", "The rise of industrial cities",
+                               "Migration toward large industrial cities helped shape what is now known as the Rust Belt."),
+                  story_detail("2019–2023", "Migration in the COVID-19 era",
+                               "Where are people moving today? Change the IRS migration period and map measure below, then click a state to investigate its reported gains or losses."))))
 }
 
 # The "Map measure" dropdown. It is placed inside the shared controls bar
@@ -176,7 +201,7 @@ overview_map_measure_menu <- function() {
 overview_tab <- function() {
   tabPanel(
     title = "Overview", value = "overview",
-
+    
     # --- Map section ---
     tags$section(
       class = "atlas-card atlas-map-section",
@@ -190,21 +215,23 @@ overview_tab <- function() {
         tags$details(tags$summary("How IRS exemptions work: example"),
                      p(exemption_example))),
       uiOutput("selected_details")),
-
+    
     # --- National summary boxes ---
     h2(class = "atlas-summary-heading", "National summary · selected reporting periods"),
     uiOutput("overview_kpis"),
-
+    
     # --- Top/bottom states bar chart ---
     section_card(
       "States gaining & losing",
-      subtitle = "There are winners and losers to every great American migration. The Rust Belt is now a husk of what it once was at the boom of the steel industry. The American South gained traffic with the invention of the air conditioner. What states have been winning/losing in the COVID era? Six highest and six lowest reported net migration proxies. * marks partial route data.",
-      tags$figure(style = "margin: 0 0 16px;",
-                  tags$img(src = "OverviewPic2.png",
-                           alt = "https://www.geotab.com/ghost-towns/",
-                           style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
-                  tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                  "An American Ghosttown: https://www.geotab.com/ghost-towns/ ")),
+      subtitle = "Six highest and six lowest reported net migration proxies. * marks partial route data.",
+      story_hero(
+        "A SHIFTING LANDSCAPE", "Which states are gaining or losing?",
+        "Economic opportunity, industrial change and new technologies have helped reshape where Americans live.",
+        "OverviewPic2.png", "An American ghost town", "An American ghost town", "https://www.geotab.com/ghost-towns/",
+        story_detail("THEN", "From the Rust Belt to the Sun Belt",
+                     "Industrial decline changed many northern communities, while air conditioning helped make the American South more attractive."),
+        story_detail("NOW", "Investigate the COVID-era rankings",
+                     "Compare reporting periods to see whether the states at the top and bottom of the ranking change.")),
       uiOutput("ranking_period_note"),
       plotOutput("net_rank_plot", height = "440px")))
 }
@@ -224,24 +251,22 @@ overview_tab <- function() {
 explore_factors_tab <- function() {
   # The y-axis choices that come from IRS data (these trigger partial-data notes).
   outcome_is_irs_condition <- input_is_one_of("y_metric", irs_metric_keys)
-
-    tabPanel(
-      title = "Explore factors",
-      value = "explore",
-      
-      h1("Explore state-level relationships"),
-      
-      p(
-        class = "atlas-sub",
-        "From the industrial boom in Northern cities to the rise of the Sun Belt, Americans have moved in search of better opportunities, but what drives migration today? Select a state-level factor, outcome, and reporting period to uncover potential relationships, with each point representing a state. ",
-        tags$figure(style = "margin: 0 0 16px;",
-                    tags$img(src = "ExploreFactorsPic1.png",
-                             alt = "https://www.thoughtco.com/levittown-long-island-1435787",
-                             style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
-                    tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                    "The great American suburbanization: https://www.thoughtco.com/levittown-long-island-1435787"))
-      ),
-      
+  
+  tabPanel(
+    title = "Explore factors",
+    value = "explore",
+    
+    h1("Explore state-level relationships"),
+    
+    story_hero(
+      "02 / THE DRIVERS", "What makes people move?",
+      "From industrial cities to the Sun Belt, Americans have moved in search of opportunity. Investigate what state-level conditions are associated with migration today.",
+      "ExploreFactorsPic1.png", "Historical suburban housing development", "The great American suburbanization", "https://www.thoughtco.com/levittown-long-island-1435787",
+      story_detail("TRY THIS", "Does housing affordability matter?",
+                   "Choose rent share of income as the factor and net migration per 1,000 as the outcome. Each dot represents a state. Look for a pattern, then change the factor or reporting period."),
+      story_detail("READ THE DATA", "Association is not causation",
+                   "The fitted line and correlation statistic describe a relationship between variables; they do not establish why people moved.")),
+    
     # --- Scatterplot card ---
     section_card(
       "Compare a factor and an outcome",
@@ -252,7 +277,7 @@ explore_factors_tab <- function() {
                       choices = y_axis_choices, selected = "net_per_1000")),
       uiOutput("scatter_period_note"),
       plotlyOutput("scatter_plot", height = "460px"),
-
+      
       # Legend explaining the dots and the line.
       div(class = "factor-key", role = "group", "aria-label" = "Scatterplot legend",
           tags$strong("How to read the plot"),
@@ -266,12 +291,12 @@ explore_factors_tab <- function() {
       conditionalPanel(
         outcome_is_irs_condition,
         tags$details(tags$summary(partial_irs_heading), p(partial_irs_text))),
-
+      
       uiOutput("scatter_statistics"),
       downloadButton("download_scatter", "Download plotted state data (CSV)"),
       div(class = "atlas-alert",
           "A correlation is an association, not proof that an economic condition caused people to move.")),
-
+    
     # --- Correlation ranking card ---
     section_card(
       "Compare correlations across factors",
@@ -298,17 +323,14 @@ migration_routes_tab <- function() {
     
     h1("Interstate migration routes"),
     
-    p(
-      class = "atlas-sub",
-      "Every move tells a story of someone leaving one state behind to begin a new chapter in another. While demographic factors may help explain why Americans move, interstate migration routes reveal where their journeys begin and where they lead."
-    ),
-    
-    tags$figure(style = "margin: 0 0 16px;",
-                tags$img(src = "MigrationPic2.png",
-                         alt = "https://www.planetizen.com/news/2022/05/117070-how-urban-sprawl-came-dominate-us-cities-and-how-change",
-                         style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
-                tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                "An American highway amidst an urban sprawl: https://www.planetizen.com/news/2022/05/117070-how-urban-sprawl-came-dominate-us-cities-and-how-change")),
+    story_hero(
+      "03 / THE JOURNEYS", "Where do journeys begin and end?",
+      "Every move tells a story of leaving one state behind and beginning a new chapter in another. Interstate routes reveal the origins and destinations of those journeys.",
+      "MigrationPic2.png", "Highway running through urban development", "An American highway amidst urban sprawl", "https://www.planetizen.com/news/2022/05/117070-how-urban-sprawl-came-dominate-us-cities-and-how-change",
+      story_detail("INCOMING", "Where are new residents coming from?",
+                   "Choose a state and Incoming to identify its largest reported origin states."),
+      story_detail("OUTGOING", "Where are residents heading?",
+                   "Switch to Outgoing to compare destinations. Use the top-ten chart and the full IRS route table to dig deeper.")),
     
     # --- State/direction picker with summary boxes ---
     section_card(
@@ -319,7 +341,7 @@ migration_routes_tab <- function() {
                       choices = c("Incoming: origin states" = "in",
                                   "Outgoing: destination states" = "out"))),
       uiOutput("route_kpis")),
-
+    
     # --- Chart and table side by side ---
     div(class = "two-even",
         section_card(
@@ -327,18 +349,18 @@ migration_routes_tab <- function() {
           p(
             "Explore the top 10 interstate routes to see where Americans were heading."
           ),
-                     uiOutput("route_chart_period_note"),
-                     plotOutput("route_bar", height = "460px")),
+          uiOutput("route_chart_period_note"),
+          plotOutput("route_bar", height = "460px")),
         section_card(
           "All available route records",
           
           p(
             "The IRS migration records reveal route records and economic patterns behind interstate migration."
           ),
-                     subtitle = "N1 = tax returns (number of households migrating); N2 = exemptions (a proxy for represented persons migrating); AGI in millions of dollars.",
-                     uiOutput("route_table_period_note"),
-                     DTOutput("route_table"))),
-
+          subtitle = "N1 = tax returns (number of households migrating); N2 = exemptions (a proxy for represented persons migrating); AGI in millions of dollars.",
+          uiOutput("route_table_period_note"),
+          DTOutput("route_table"))),
+    
     div(class = "atlas-alert",
         "Routes include Washington, D.C. as a partner. Suppressed/omitted pairs are not counted as zero; states with incomplete route data are flagged in the summary."))
 }
@@ -359,16 +381,14 @@ compare_states_tab <- function() {
     
     h1("Compare states"),
     
-    p(
-      class = "atlas-sub",
-      "Same region, different migration stories. Why? Compare two states side by side to spot regional differences in migration, income, housing costs, and population growth. Can you identify potential correlations at a glance?"
-    ),
-    tags$figure(style = "margin: 0 0 16px;",
-                tags$img(src = "MigrationPic1.png",
-                         alt = "https://www.americanyawp.com/textbook/21-the-great-depression/",
-                         style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
-                tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                "American family moving to search for a job in the Great Depression: https://www.americanyawp.com/textbook/21-the-great-depression/ ")),
+    story_hero(
+      "04 / SIDE BY SIDE", "Same region. Different migration stories. Why?",
+      "Compare migration, income, housing costs and population growth for two states. Look for similarities and differences in their economic conditions.",
+      "MigrationPic1.png", "A family traveling in search of work during the Great Depression", "American family moving to search for work in the Great Depression", "https://www.americanyawp.com/textbook/21-the-great-depression/",
+      story_detail("TRY THIS", "Compare neighboring states",
+                   "Pick two nearby states, such as North Carolina and South Carolina. Do their migration measures and housing costs tell similar stories?"),
+      story_detail("GO FURTHER", "Compare contrasting regions",
+                   "Try Florida and California, then change the reporting period to see which differences persist. Differences alone do not demonstrate causation.")),
     
     section_card(
       "Side-by-side comparison",
@@ -396,16 +416,14 @@ trends_tab <- function() {
     
     h1("Changes over time"),
     
-    p(
-      class = "atlas-sub",
-      "American migration is an evolving story shaped by changing economic conditions, opportunities, and major events like COVID-19. Did these migration patterns stand the test of time, or did new trends emerge as the country changed?"
-    ),
-    tags$figure(style = "margin: 0 0 16px;",
-                tags$img(src = "TrendPic1.png",
-                         alt = "https://www.loveexploring.com/gallerylist/101073/then-and-now-incredible-photos-of-cities-past-and-present",
-                         style = "width: 900px; max-width: 100%; height: auto; border-radius: 6px;"),
-                tags$figcaption(style = "font-size: 13px; color: #526372; margin-top: 6px;",
-                                "New York City in 1900 and 2000: https://www.loveexploring.com/gallerylist/101073/then-and-now-incredible-photos-of-cities-past-and-present")),
+    story_hero(
+      "05 / THROUGH TIME", "Did migration patterns stand the test of time?",
+      "Changing economic conditions, opportunities and major events such as COVID-19 can reshape migration. Investigate whether patterns persisted or new trends emerged.",
+      "TrendPic1.png", "A historical and modern comparison of New York City", "New York City in 1900 and 2000", "https://www.loveexploring.com/gallerylist/101073/then-and-now-incredible-photos-of-cities-past-and-present",
+      story_detail("TRY THIS", "Look for a turning point",
+                   "Select two states and net exemptions. Compare the IRS migration periods to see whether gains or losses shift over time."),
+      story_detail("GO FURTHER", "Switch the measure",
+                   "Try a different measure to compare the states from another perspective. The chart spans the available years for that measure.")),
     section_card(
       "Time-series comparison",
       div(class = "atlas-control-row",
@@ -460,19 +478,24 @@ about_tab <- function() {
     h1("Meet the team"),
     p(class = "atlas-lede",
       "We are students at Washington and Lee University bringing together interests in economics, neuroscience, engineering and computer science to investigate patterns of migration across the United States."),
-
+    
     # One card per entry in team_members (above).
     div(class = "team-grid",
         lapply(team_members, function(member) {
           team_card(member$photo_id, member$name, member$discipline,
                     member$bio, member$linkedin_url)
         })),
-
+    
     section_card(
       "Why we built American Migration Atlas",
-      p("As part of our BIOL 1185 Visualizing Big Data project, we investigate where U.S. populations are changing and how interstate migration relates to rent, home values, employment, income and other state-level conditions."),
-      p("We were drawn to this project because of the breadth of data needed to examine this question. From American Community Survey data on economic factors like median home value, median income, IRS data on interstate migrations, and overall population data, we can begin to address this question."),
-      p("We stress the importance of seeing this project not as establishing causation between variables, but seeing how variables like median home value or unemployment rate correlates with the net migration a state faces."),
+      p(class = "atlas-lede", "Our BIOL 1185 Visualizing Big Data project investigates where U.S. populations are changing and how migration relates to state-level conditions."),
+      div(class = "story-disclosures story-standalone",
+          story_detail("OUR QUESTION", "Where are people moving, and what is associated with those moves?",
+                       "We investigate rent, home values, employment, income and other state-level conditions alongside interstate migration."),
+          story_detail("OUR APPROACH", "Bring multiple data sources together",
+                       "American Community Survey economic measures, IRS interstate migration data and population data provide complementary perspectives."),
+          story_detail("OUR LIMIT", "Correlation does not establish causation",
+                       "We examine how variables such as median home value and unemployment relate to net migration, not whether they cause it.")),
       tags$span(class = "atlas-badge", "Washington and Lee University · BIOL 1185")))
 }
 
@@ -491,7 +514,13 @@ data_and_methods_tab <- function() {
     h1("Data, definitions & limitations"),
     p(class = "atlas-lede",
       "All figures are recalculated from the 15 clean CSV files included in this project. The app uses no older housing table or annual population data that are not present in the new release."),
-
+    
+    div(class = "story-standalone story-disclosures methods-guide",
+        story_detail("START HERE", "What does the migration data actually count?",
+                     "IRS exemptions are a proxy for represented persons on tax returns, not a complete count of everyone who moved."),
+        story_detail("REMEMBER", "Missing is not zero",
+                     "Suppressed or omitted routes can make reported state totals incomplete. Correlation does not establish causation.")),
+    
     # --- Where the original data came from (list is defined in atlas_server.R) ---
     section_card(
       "Data sources",
@@ -512,7 +541,7 @@ data_and_methods_tab <- function() {
             tags$details(tags$summary(group_name), source_links(source_groups[[group_name]]))
           }),
           downloadButton("download_master", "Export selected state dataset (CSV)")),
-
+        
         # --- Right: how each number is calculated ---
         section_card(
           "How we calculate metrics",
@@ -531,7 +560,7 @@ data_and_methods_tab <- function() {
             tags$li(tags$b("Poverty (%)"), " = people below the poverty line ÷ people with known poverty status × 100."),
             tags$li(tags$b("Home-to-income ratio"), " = median home value ÷ median household income."),
             tags$li(tags$b("Rent share (%)"), " = the median share of household income spent on rent, as reported by ACS.")))),
-
+    
     section_card(
       "Important interpretation and data-quality notes",
       tags$ul(
@@ -740,6 +769,108 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
 .atlas-file-list {padding-left:20px;overflow-wrap:anywhere;}
 .atlas-main details summary {cursor:pointer;font-weight:600;padding:5px 0;}
 @media(prefers-reduced-motion:reduce) {*,*::before,*::after {scroll-behavior:auto!important;transition:none!important;}}
+/* Editorial atlas refresh: warm canvas, navy navigation, teal and gold accents.
+   Keep the analytical plot backgrounds and original data color scales intact. */
+:root {
+  --ink:#142d43; --muted:#40566a; --accent:#087d80; --accent-dark:#075d63;
+  --line:#d2e0e3; --soft:#e9f4f3; --warning:#8b451a;
+  --section-space:28px;
+  --atlas-navy:#142e48; --atlas-gold:#f6c76b;
+}
+body {background:#edf3f4;color:var(--ink);font-size:16px;line-height:1.6;}
+.atlas-sidebar {width:244px;min-width:244px;background:linear-gradient(165deg,#142e48 0%,#123d50 100%);border-right:0;padding:28px 17px;}
+.atlas-brand {color:#fff;font-size:27px;line-height:1.15;padding:0 10px 26px;}
+.atlas-brand::after {content:'';display:block;background:var(--atlas-gold);width:44px;height:4px;border-radius:4px;margin-top:18px;}
+.atlas-nav-label {color:#b5d6df;font-size:11px;letter-spacing:1.15px;margin:24px 10px 8px;}
+.atlas-sidebar .action-button {color:#e6f0f6;border-radius:8px;font-size:15px;font-weight:500;padding:11px 12px;min-height:44px;}
+.atlas-sidebar .action-button:hover {color:#fff;background:#24566a;}
+.atlas-sidebar .action-button.atlas-active {background:#d7f2ed;color:#113c45;border-left-color:#48c9ba;font-weight:700;}
+.atlas-sidebar .action-button:focus-visible {outline-color:var(--atlas-gold);}
+.atlas-main {max-width:1450px;padding:32px clamp(20px,3vw,48px) 48px;}
+.atlas-main h1 {font-size:clamp(28px,3vw,40px);line-height:1.15;letter-spacing:-.7px;border-bottom:0;padding-bottom:0;margin:0 0 20px;}
+.atlas-main h2 {font-size:23px;line-height:1.3;letter-spacing:-.25px;}
+.atlas-main h3 {font-size:18px;line-height:1.4;}
+.atlas-main .atlas-lede,.atlas-main .atlas-sub {font-size:16px;line-height:1.65;color:var(--muted);max-width:85ch;}
+.atlas-main .atlas-card {background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 16px rgba(20,46,72,.05);padding:22px clamp(15px,2vw,26px);margin-bottom:28px;}
+.atlas-main .atlas-card.atlas-map-section {padding:18px clamp(15px,2vw,26px);}
+.atlas-reporting-controls {background:#e1eeef;border:1px solid #c5dcdf;border-radius:14px;padding:16px;gap:16px;margin:18px 0;}
+.atlas-main label {font-size:15px;color:var(--ink);}
+.atlas-main .form-control,.atlas-main .selectize-input,.atlas-main .selectize-input input,.atlas-main .selectize-dropdown {font-size:15px;}
+.atlas-main .form-control,.atlas-main .selectize-input {border-color:#8eafb5;border-radius:8px;min-height:44px;}
+.atlas-main .selectize-input {padding:10px 12px;}
+.atlas-main .selectize-dropdown .active {background:#d7f2ed;color:var(--accent-dark);}
+.atlas-main .btn-default,.atlas-main .btn-atlas {font-size:14px;border-radius:8px;border-color:#087d80;color:#075d63;padding:10px 14px;}
+.atlas-main .btn-default:hover,.atlas-main .btn-atlas:hover {background:#d7f2ed;}
+.atlas-main .atlas-period-note,.atlas-main .atlas-definition,.atlas-main .atlas-warning,.atlas-main .atlas-map-note,.atlas-main .factor-key,.atlas-main .atlas-alert {font-size:14px;line-height:1.6;}
+.atlas-main .atlas-alert {background:#fff5df;border-left:4px solid #b87924;border-radius:7px;color:#67420f;}
+.atlas-main .atlas-summary-heading {font-size:18px!important;color:var(--ink);}
+.atlas-main .atlas-selection {background:#eaf5f3;border-radius:10px;padding:14px;}
+.kpi-grid {gap:12px;border:0;}
+.kpi-grid .stat-card {background:#f4faf9;border:1px solid #cce2df;border-radius:12px;padding:16px;}
+.stat-label,.stat-sub {font-size:14px;overflow-wrap:anywhere;}
+.stat-value {font-size:clamp(23px,2.2vw,30px);color:#075d63;overflow-wrap:anywhere;}
+.atlas-main .dataTables_wrapper {font-size:14px;}
+.atlas-main table.dataTable thead th {font-size:13px;background:#e1eeef;}
+.atlas-main .dataTables_info,.atlas-main .dataTables_length,.atlas-main .dataTables_filter {font-size:13px;}
+.atlas-main .dataTables_paginate .paginate_button.current {background:#d7f2ed!important;}
+.team-grid {gap:16px;}
+.team-card {padding:20px;background:white;border:1px solid var(--line);border-radius:14px;}
+.team-card .team-name {font-size:21px;}
+.team-bio {font-size:16px;}
+.team-discipline,.team-link,.about-eyebrow,.atlas-badge {font-size:14px;}
+.atlas-main a {text-underline-offset:3px;}
+/* Narrative layout: the photo and questions share the same compact canvas. */
+.atlas-story-hero {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start;background:linear-gradient(135deg,#142e48,#174e59);border-radius:18px;padding:clamp(20px,2.5vw,32px);margin:0 0 20px;color:#fff;box-shadow:0 8px 22px rgba(20,46,72,.13);}
+.story-copy,.story-figure {min-width:0;}
+.story-kicker {font-size:12px;font-weight:700;letter-spacing:1.4px;color:#f6c76b;margin-bottom:9px;}
+.atlas-main .story-question {font-size:clamp(25px,2.6vw,34px);line-height:1.16;color:#fff;margin:0 0 10px;letter-spacing:-.45px;}
+.atlas-main .story-lead {font-size:16px;line-height:1.55;color:#e2f0f2;margin:0 0 16px;max-width:60ch;}
+.story-disclosures {display:grid;gap:7px;}
+.atlas-story-detail {border:1px solid #65919b;border-radius:9px;background:rgba(255,255,255,.065);overflow-wrap:anywhere;transition:background .15s,border-color .15s;}
+.atlas-main .atlas-story-detail summary {display:grid;grid-template-columns:minmax(74px,auto) minmax(0,1fr) 22px;align-items:center;gap:9px;list-style:none;padding:9px 11px;min-height:42px;cursor:pointer;font-weight:600;color:#fff;}
+.atlas-story-detail summary::-webkit-details-marker {display:none;}
+.atlas-story-detail summary::after {content:'+';font-size:23px;line-height:1;color:#f6c76b;text-align:center;}
+.atlas-story-detail[open] summary::after {content:'−';}
+.atlas-story-detail:hover,.atlas-story-detail[open] {background:rgba(255,255,255,.13);border-color:#93d5d2;}
+.atlas-story-detail summary:focus-visible {outline:3px solid #f6c76b;outline-offset:2px;border-radius:8px;}
+.story-step {font-size:11px;line-height:1.3;font-weight:700;letter-spacing:.4px;color:#f6c76b;}
+.story-step-title {font-size:15px;line-height:1.35;}
+.atlas-main .atlas-story-detail p {margin:0;padding:0 12px 12px;color:#e2f0f2;font-size:15px;line-height:1.55;}
+.story-figure {margin:0;align-self:start;}
+.story-figure img {width:100%;height:clamp(180px,20vw,300px);object-fit:cover;object-position:center;display:block;border-radius:11px;}
+.story-figure figcaption {font-size:13px;line-height:1.5;color:#e2f0f2;margin-top:9px;}
+.story-figure a {color:#f6c76b;text-decoration:underline;}
+.story-standalone {background:#f1f8f7;padding:12px;border-radius:12px;margin:14px 0;}
+.story-standalone .atlas-story-detail {border-color:#a9c9c7;background:white;}
+.atlas-main .story-standalone summary,.atlas-main .story-standalone .atlas-story-detail p {color:var(--ink);}
+.story-standalone .story-step,.story-standalone summary::after {color:#075d63;}
+.story-standalone .atlas-story-detail:hover,.story-standalone .atlas-story-detail[open] {background:#e0f3f0;border-color:#087d80;}
+.story-standalone .atlas-story-detail summary:focus-visible {outline-color:#087d80;}
+.atlas-main .atlas-card .atlas-story-hero {margin:16px 0 20px;}
+@media(max-width:1150px) {
+  .atlas-story-hero {grid-template-columns:minmax(0,1fr);gap:16px;}
+  .story-figure img {height:clamp(150px,24vw,250px);}
+  .two-even,.two-panels {gap:0;}
+}
+@media(max-width:760px) {
+  .atlas-sidebar {width:100%;min-width:0;height:auto;padding:14px 16px;}
+  .atlas-brand {font-size:23px;padding:0 0 10px;}
+  .atlas-brand::after {display:none;}
+  .atlas-sidebar .action-button {font-size:14px;padding:9px 10px;min-height:44px;}
+  .atlas-main {padding:22px 15px 36px;}
+  .atlas-main h1 {font-size:29px;}
+  .atlas-story-hero {padding:18px;border-radius:13px;}
+  .story-figure img {height:clamp(160px,45vw,250px);}
+  .atlas-main .atlas-card {padding:16px;}
+  .atlas-reporting-controls {gap:12px;padding:12px;}
+}
+@media(max-width:420px) {
+  .atlas-main .atlas-reporting-controls,.kpi-grid {grid-template-columns:minmax(0,1fr);}
+  .atlas-main .atlas-story-detail summary {grid-template-columns:minmax(64px,auto) minmax(0,1fr) 18px;gap:6px;}
+  .atlas-main .story-standalone {padding:8px;}
+}
+@media(prefers-reduced-motion:reduce) {.atlas-story-detail {transition:none;}}
+
 "
 
 # JavaScript for two small behaviors:
@@ -791,17 +922,17 @@ ui <- fluidPage(
   tags$head(tags$title("American Migration Atlas — R Shiny"),
             tags$style(HTML(app_css)),
             tags$script(HTML(app_js))),
-
+  
   # Keyboard-accessibility link (visible only when tabbing to it)
   tags$a(href = "#atlas_main", class = "atlas-skip-link", "Skip to main content"),
-
+  
   div(class = "atlas-shell",
       sidebar_navigation(),                                   # left column
-
+      
       div(class = "atlas-main", id = "atlas_main", role = "main", tabindex = "-1",
           overview_page_header(),                             # title (Overview only)
           reporting_controls_bar(),                           # IRS period / ACS year menus
-
+          
           tabsetPanel(id = "page", type = "hidden",
                       overview_tab(),            # Section 4
                       explore_factors_tab(),     # Section 5
