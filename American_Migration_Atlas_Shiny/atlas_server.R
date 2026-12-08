@@ -599,25 +599,28 @@ safe_correlation <- function(x_values, y_values, minimum_states = 4) {
 # 9. CHART HELPERS
 # ---------------------------------------------------------------------------
 
+# ATLAS DARK V3 — browser chart typography and opaque navy backgrounds.
+# ATLAS TYPE V4 — presentation sizes only.
+# Browser/SVG text uses the local Apple system font on supported devices.
+# Server-rendered PNG charts use the server's native sans-serif (no font dependency).
+atlas_plotly_font <- "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, 'Helvetica Neue', Arial, sans-serif"
+
 # Shared look for every ggplot chart. Change colors/fonts here, not in the plots.
-atlas_plotly_font <- paste(
-  "-apple-system, BlinkMacSystemFont,",
-  "'SF Pro Display', 'SF Pro Text',",
-  "system-ui, 'Helvetica Neue', Arial, sans-serif"
-)
 atlas_chart_theme <- function() {
-  theme_minimal(base_size = 13, base_family = "sans") +
+  theme_minimal(base_size = 19, base_family = "sans") +
     theme(
       text = element_text(color = "#f1f5fb"),
-      axis.text = element_text(color = "#c1d0e2"),
-      axis.title = element_text(size = 12, color = "#f1f5fb"),
+      axis.text = element_text(size = 16, color = "#f1f5fb"),
+      axis.title = element_text(size = 19, color = "#f1f5fb"),
+      legend.text = element_text(size = 16),
+      legend.title = element_text(size = 17),
       panel.grid.minor = element_blank(),
       panel.grid.major = element_line(color = "#405675", linewidth = 0.3),
       plot.background = element_rect(fill = "#192e48", color = NA),
       panel.background = element_rect(fill = "#192e48", color = NA),
       legend.background = element_rect(fill = "#192e48", color = NA),
       legend.key = element_rect(fill = "#192e48", color = NA),
-      plot.caption = element_text(color = "#c1d0e2", hjust = 0),
+      plot.caption = element_text(size = 15, color = "#c1d0e2", hjust = 0),
       legend.position = "bottom"
     )
 }
@@ -851,9 +854,10 @@ server <- function(input, output, session) {
       zmax = color_scale$max,
       marker = list(line = list(color = "#ffffff", width = 0.85)),
       colorbar = list(
-        title = list(text = legend_title, side = "top"),
+        title = list(text = legend_title, side = "top",
+                     font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb")),
         thickness = 15, len = 0.67, x = 1.01, y = 0.5,
-        tickfont = list(size = 12, color = "#c1d0e2"),
+        tickfont = list(family = atlas_plotly_font, size = 19, color = "#f1f5fb"),
         outlinewidth = 0
       ),
       source = "state_choropleth",
@@ -866,13 +870,13 @@ server <- function(input, output, session) {
           showlakes = FALSE,
           showcoastlines = FALSE,
           showland = FALSE,
-          bgcolor = "rgba(0,0,0,0)"
+          bgcolor = "#192e48"
         ),
-        margin = list(l = 0, r = 95, t = 8, b = 0),
-        paper_bgcolor = "rgba(0,0,0,0)",
-        plot_bgcolor = "rgba(0,0,0,0)",
-        font = list(family = "Arial, sans-serif", color = "#f1f5fb"),
-        hoverlabel = list(bgcolor = "#101f35", font = list(color = "#f1f5fb"))
+        margin = list(l = 0, r = 150, t = 12, b = 0),
+        paper_bgcolor = "#192e48",
+        plot_bgcolor = "#192e48",
+        font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"),
+        hoverlabel = list(bgcolor = "#101f35", font = list(family = atlas_plotly_font, size = 17, color = "#f1f5fb"))
       ) %>%
       config(displaylogo = FALSE, responsive = TRUE, scrollZoom = FALSE,
              modeBarButtonsToRemove = c("lasso2d", "select2d"))
@@ -972,147 +976,30 @@ server <- function(input, output, session) {
                       "* indicates partial IRS totals. Rankings use reported totals, including partial states.")
   })
   
-  # Bar chart: the 6 highest and 6 lowest net migration states.
+  # Bar chart: the 6 states with the highest and the 6 with the lowest net migration.
   output$net_rank_plot <- renderPlotly({
-    
-    states_ranked_high_to_low <- arrange(
-      state_metrics(),
-      desc(net_per_1000)
-    )
-    
-    top_and_bottom_states <- bind_rows(
-      head(states_ranked_high_to_low, 6),
-      tail(states_ranked_high_to_low, 6)
-    )
-    
-    top_and_bottom_states$label <- paste0(
-      top_and_bottom_states$state,
-      ifelse(
-        top_and_bottom_states$has_missing_routes,
-        " *", ""
-      )
-    )
-    
-    top_and_bottom_states$bar_color <- ifelse(
-      top_and_bottom_states$net_per_1000 >= 0,
-      "#78b4ff",
-      "#f6b36e"
-    )
-    
-    chart_font <- paste(
-      "-apple-system, BlinkMacSystemFont,",
-      "'SF Pro Display', 'SF Pro Text',",
-      "system-ui, 'Helvetica Neue', Arial, sans-serif"
-    )
-    
-    plot_ly(
-      data = top_and_bottom_states,
-      x = ~net_per_1000,
-      y = ~label,
-      type = "bar",
-      orientation = "h",
-      
-      marker = list(
-        color = top_and_bottom_states$bar_color
-      ),
-      
-      hovertemplate = paste0(
-        "%{y}<br>",
-        "Net migration per 1,000: %{x:.2f}",
-        "<extra></extra>"
-      )
-      
-    ) %>%
-      layout(
-        
-        font = list(
-          family = chart_font,
-          size = 20,
-          color = "#f1f5fb"
-        ),
-        
-        xaxis = list(
-          title = list(
-            text = "Net migration proxy per 1,000",
-            font = list(
-              family = chart_font,
-              size = 24
-            ),
-            standoff = 16
-          ),
-          
-          tickfont = list(
-            family = chart_font,
-            size = 19
-          ),
-          
-          gridcolor = "#405675",
-          zeroline = TRUE,
-          zerolinecolor = "#8095ad",
-          zerolinewidth = 1.5,
-          automargin = TRUE
-        ),
-        
-        yaxis = list(
-          title = "",
-          tickfont = list(
-            family = chart_font,
-            size = 20
-          ),
-          
-          categoryorder = "array",
-          categoryarray = rev(
-            as.character(top_and_bottom_states$label)
-          ),
-          
-          showgrid = FALSE,
-          automargin = TRUE
-        ),
-        
-        margin = list(
-          l = 200,
-          r = 30,
-          t = 20,
-          b = 120
-        ),
-        
-        annotations = list(
-          list(
-            text = "* Partial IRS route data",
-            x = 0,
-            y = -0.18,
-            xref = "paper",
-            yref = "paper",
-            xanchor = "left",
-            showarrow = FALSE,
-            font = list(
-              family = chart_font,
-              size = 16,
-              color = "#c1d0e2"
-            )
-          )
-        ),
-        
-        paper_bgcolor = "rgba(0,0,0,0)",
-        plot_bgcolor = "rgba(0,0,0,0)",
-        
-        hoverlabel = list(
-          bgcolor = "#101f35",
-          font = list(
-            family = chart_font,
-            size = 18,
-            color = "#f1f5fb"
-          )
-        ),
-        
-        bargap = 0.25,
-        showlegend = FALSE
-        
-      ) %>%
-      config(
-        displaylogo = FALSE,
-        responsive = TRUE
-      )
+    states_ranked_high_to_low <- arrange(state_metrics(), desc(net_per_1000))
+    top_and_bottom_states <- bind_rows(head(states_ranked_high_to_low, 6),
+                                       tail(states_ranked_high_to_low, 6))
+    top_and_bottom_states$label <- paste0(top_and_bottom_states$state,
+                                          ifelse(top_and_bottom_states$has_missing_routes, " *", ""))
+    top_and_bottom_states$bar_color <- ifelse(top_and_bottom_states$net_per_1000 >= 0,
+                                              "#78b4ff", "#f6b36e")
+    plot_ly(top_and_bottom_states, x = ~net_per_1000, y = ~label,
+            type = "bar", orientation = "h", marker = list(color = top_and_bottom_states$bar_color),
+            hovertemplate = "%{y}<br>Net migration proxy per 1,000: %{x:.2f}<extra></extra>") %>%
+      layout(font = list(family = atlas_plotly_font, size = 20, color = "#f1f5fb"),
+             xaxis = list(title = list(text = metric_labels[["net_per_1000"]],
+                                       font = list(family = atlas_plotly_font, size = 24), standoff = 16),
+                          tickfont = list(family = atlas_plotly_font, size = 19),
+                          gridcolor = "#405675", zeroline = TRUE, zerolinecolor = "#8095ad", automargin = TRUE),
+             yaxis = list(title = "", tickfont = list(family = atlas_plotly_font, size = 20),
+                          categoryorder = "array", categoryarray = rev(as.character(top_and_bottom_states$label)),
+                          showgrid = FALSE, automargin = TRUE),
+             margin = list(l = 200, r = 30, t = 20, b = 100),
+             paper_bgcolor = "#192e48", plot_bgcolor = "#192e48", bargap = .25, showlegend = FALSE,
+             hoverlabel = list(bgcolor = "#101f35", font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"))) %>%
+      config(displaylogo = FALSE, responsive = TRUE)
   })
   
   
@@ -1143,7 +1030,7 @@ server <- function(input, output, session) {
     warning_text <- paste("The ACS and IRS have different reporting windows.")
     if (outcome_is_irs) {
       warning_text <- paste(warning_text, sum(plot_data$has_missing_routes),
-                            "Open diamond have partial IRS totals.; they remain in the fit and correlation.")
+                            "states have partial IRS totals (open diamonds); they remain in the fit and correlation.")
     }
     build_period_note(c(input$x_metric, input$y_metric), input$irs_period,
                       input$acs_year, warning_text)
@@ -1190,14 +1077,18 @@ server <- function(input, output, session) {
                          line = list(color = "#f6b36e", dash = "dash", width = 3))
     
     layout(scatter,
-           xaxis = list(title = metric_labels[[input$x_metric]], automargin = TRUE,
+           xaxis = list(title = list(text = metric_labels[[input$x_metric]],
+                                     font = list(family = atlas_plotly_font, size = 24), standoff = 12),
+                        tickfont = list(family = atlas_plotly_font, size = 19), automargin = TRUE,
                         gridcolor = "#405675", zeroline = FALSE),
-           yaxis = list(title = metric_labels[[input$y_metric]], automargin = TRUE,
+           yaxis = list(title = list(text = metric_labels[[input$y_metric]],
+                                     font = list(family = atlas_plotly_font, size = 24), standoff = 12),
+                        tickfont = list(family = atlas_plotly_font, size = 19), automargin = TRUE,
                         gridcolor = "#405675", zeroline = FALSE),
-           margin = list(l = 70, r = 15, b = 85, t = 15),
+           margin = list(l = 130, r = 20, b = 105, t = 20),
            paper_bgcolor = "#192e48", plot_bgcolor = "#192e48",
-           font = list(family = "Arial, sans-serif", size = 13, color = "#f1f5fb"),
-           hoverlabel = list(bgcolor = "#101f35", font = list(color = "#f1f5fb"))) %>%
+           font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"),
+           hoverlabel = list(bgcolor = "#101f35", font = list(family = atlas_plotly_font, size = 17, color = "#f1f5fb"))) %>%
       config(displaylogo = FALSE, responsive = TRUE)
   })
   
@@ -1318,102 +1209,25 @@ server <- function(input, output, session) {
   })
   
   # Bar chart of the ten largest routes.
-  # Bar chart of the ten largest routes.
   output$route_bar <- renderPlotly({
-    
     largest_routes <- top_10_routes()
-    
-    validate(need(nrow(largest_routes) > 0,
-                  "No valid interstate route records available."))
-    
-    bar_color <- if (input$route_direction == "in")
-      "#78b4ff" else "#f6b36e"
-    
-    chart_font <- paste(
-      "-apple-system, BlinkMacSystemFont,",
-      "'SF Pro Display', 'SF Pro Text',",
-      "system-ui, 'Helvetica Neue', Arial, sans-serif"
-    )
-    
-    plot_ly(
-      data = largest_routes,
-      x = ~exemptions,
-      y = ~partner_state,
-      type = "bar",
-      orientation = "h",
-      marker = list(color = bar_color),
-      hovertemplate = paste0(
-        "%{y}<br>",
-        "Reported IRS exemptions: %{x:,d}",
-        "<extra></extra>"
-      )
-    ) %>%
-      layout(
-        font = list(
-          family = chart_font,
-          size = 20,
-          color = "#f1f5fb"
-        ),
-        
-        xaxis = list(
-          title = list(
-            text = "Reported IRS exemptions (N2)",
-            font = list(
-              family = chart_font,
-              size = 24
-            ),
-            standoff = 16
-          ),
-          tickfont = list(
-            family = chart_font,
-            size = 19
-          ),
-          tickformat = ",d",
-          gridcolor = "#405675",
-          automargin = TRUE,
-          rangemode = "tozero"
-        ),
-        
-        yaxis = list(
-          title = "",
-          tickfont = list(
-            family = chart_font,
-            size = 20
-          ),
-          categoryorder = "array",
-          categoryarray = rev(
-            as.character(largest_routes$partner_state)
-          ),
-          showgrid = FALSE,
-          automargin = TRUE
-        ),
-        
-        margin = list(
-          l = 190,
-          r = 30,
-          t = 20,
-          b = 85
-        ),
-        
-        paper_bgcolor = "rgba(0,0,0,0)",
-        plot_bgcolor = "rgba(0,0,0,0)",
-        
-        hoverlabel = list(
-          bgcolor = "#101f35",
-          font = list(
-            family = chart_font,
-            size = 18,
-            color = "#f1f5fb"
-          )
-        ),
-        
-        bargap = 0.25,
-        showlegend = FALSE
-      ) %>%
-      config(
-        displaylogo = FALSE,
-        responsive = TRUE
-      )
+    validate(need(nrow(largest_routes) > 0, "No valid interstate route records available."))
+    bar_color <- if (input$route_direction == "in") "#78b4ff" else "#f6b36e"
+    plot_ly(largest_routes, x = ~exemptions, y = ~partner_state, type = "bar",
+            orientation = "h", marker = list(color = bar_color),
+            hovertemplate = "%{y}<br>Reported IRS exemptions: %{x:,d}<extra></extra>") %>%
+      layout(font = list(family = atlas_plotly_font, size = 20, color = "#f1f5fb"),
+             xaxis = list(title = list(text = "Reported IRS exemptions (N2)",
+                                       font = list(family = atlas_plotly_font, size = 24), standoff = 16),
+                          tickfont = list(family = atlas_plotly_font, size = 19), tickformat = ",d",
+                          gridcolor = "#405675", automargin = TRUE, rangemode = "tozero"),
+             yaxis = list(title = "", tickfont = list(family = atlas_plotly_font, size = 20),
+                          categoryorder = "array", categoryarray = rev(as.character(largest_routes$partner_state)),
+                          showgrid = FALSE, automargin = TRUE),
+             margin = list(l = 190, r = 30, t = 20, b = 85),
+             paper_bgcolor = "#192e48", plot_bgcolor = "#192e48", bargap = .25, showlegend = FALSE,
+             hoverlabel = list(bgcolor = "#101f35", font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"))) %>%
+      config(displaylogo = FALSE, responsive = TRUE)
   })
   
   # Table of every route (including routes with missing counts).
@@ -1605,50 +1419,19 @@ server <- function(input, output, session) {
     if (!any(plot_data$partial)) trend_chart <- trend_chart + guides(shape = "none")
     
     ggplotly(trend_chart, tooltip = "text", source = "trends") %>%
-      layout(
-        margin = list(l = 145, r = 20, b = 150, t = 20),
-        
-        xaxis = list(
-          automargin = TRUE,
-          tickfont = list(family = atlas_plotly_font, size = 17),
-          title = list(
-            text = if (is_irs_metric) "IRS period end year" else "Year",
-            font = list(family = atlas_plotly_font, size = 20)
-          )
-        ),
-        
-        yaxis = list(
-          automargin = TRUE,
-          tickfont = list(family = atlas_plotly_font, size = 17),
-          title = list(
-            text = y_axis_title,
-            font = list(family = atlas_plotly_font, size = 20),
-            standoff = 28
-          )
-        ),
-        
-        paper_bgcolor = "#192e48",
-        plot_bgcolor = "#192e48",
-        font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"),
-        legend = list(
-          orientation = "h",
-          x = 0.5,
-          xanchor = "center",
-          y = -0.30,
-          yanchor = "top",
-          bgcolor = "#192e48",
-          font = list(
-            family = atlas_plotly_font,
-            size = 17,
-            color = "#f1f5fb"
-          )
-        ),
-        hoverlabel = list(
-          bgcolor = "#101f35",
-          font = list(family = atlas_plotly_font, size = 17, color = "#f1f5fb")
-        )
-      )
+      layout(margin = list(l = 145, r = 20, b = 150, t = 20),
+             xaxis = list(automargin = TRUE, tickfont = list(family = atlas_plotly_font, size = 19),
+                          title = list(text = if (is_irs_metric) "IRS period end year" else "Year", font = list(family = atlas_plotly_font, size = 24), standoff = 12)),
+             yaxis = list(automargin = TRUE, tickfont = list(family = atlas_plotly_font, size = 19),
+                          title = list(text = y_axis_title, font = list(family = atlas_plotly_font, size = 24), standoff = 28)),
+             paper_bgcolor = "#192e48", plot_bgcolor = "#192e48",
+             font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"),
+             legend = list(orientation = "h", x = .5, xanchor = "center", y = -.30, yanchor = "top", bgcolor = "#192e48", font = list(family = atlas_plotly_font, size = 17, color = "#f1f5fb")),
+             hoverlabel = list(bgcolor = "#101f35", font = list(family = atlas_plotly_font, size = 17, color = "#f1f5fb"))) %>%
+      config(displaylogo = FALSE, responsive = TRUE)
   })
+  
+  
   # ===========================================================================
   # H. ABOUT US TAB  (atlas_ui.R: about_tab)
   # ===========================================================================

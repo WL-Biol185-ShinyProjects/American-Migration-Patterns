@@ -118,15 +118,15 @@ sidebar_navigation <- function() {
       "aria-label" = "Atlas navigation and data selection",
       div(class = "atlas-brand", "American ", tags$br(), "Migration Atlas"),
       div(class = "atlas-nav-label", "Explore the data"),
-      actionButton("go_overview", "Overview", class = "atlas-active",
+      actionButton("go_overview", "Overview", icon = icon("globe", class = "atlas-sidebar-icon"), class = "atlas-active",
                    "aria-current" = "page"),
-      actionButton("go_explore", "Explore factors"),
-      actionButton("go_routes", "Migration routes"),
-      actionButton("go_compare", "Compare states"),
-      actionButton("go_trends", "Trends"),
+      actionButton("go_explore", "Explore factors", icon = icon("search", class = "atlas-sidebar-icon")),
+      actionButton("go_routes", "Migration routes", icon = icon("route", class = "atlas-sidebar-icon")),
+      actionButton("go_compare", "Compare states", icon = icon("balance-scale", class = "atlas-sidebar-icon")),
+      actionButton("go_trends", "Trends", icon = icon("chart-line", class = "atlas-sidebar-icon")),
       div(class = "atlas-nav-label", "About the project"),
-      actionButton("go_about", "About us"),
-      actionButton("go_methods", "Data & methods"))
+      actionButton("go_about", "About us", icon = icon("users", class = "atlas-sidebar-icon")),
+      actionButton("go_methods", "Data & methods", icon = icon("book-open", class = "atlas-sidebar-icon")))
 }
 
 # The "IRS migration period" and "ACS reference year" dropdowns shown above
@@ -1166,6 +1166,18 @@ body .atlas-main table th, body .atlas-main table td, body .atlas-main .js-plotl
 body .atlas-main .route-results {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;width:100%;}
 body .atlas-main .route-results > .atlas-card {width:100%;min-width:0;margin-bottom:0;box-sizing:border-box;}
 body .atlas-main #route_bar, body .atlas-main #route_table {width:100%!important;}
+
+/* Sidebar navigation icons: keep existing button IDs, spacing and active colors. */
+body .atlas-sidebar .action-button .atlas-sidebar-icon {
+  display: inline-block;
+  width: 1.35em;
+  margin-right: 0.55em;
+  text-align: center;
+  font-size: 0.94em;
+  vertical-align: -0.04em;
+  color: inherit;
+}
+
 "
 
 # JavaScript for two small behaviors:
@@ -1240,5 +1252,4 @@ ui <- fluidPage(
       )
   )
 )
-
 
