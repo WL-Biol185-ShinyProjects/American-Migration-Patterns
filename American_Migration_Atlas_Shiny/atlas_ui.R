@@ -232,7 +232,6 @@ overview_tab <- function() {
                      "Industrial decline changed many northern communities, while air conditioning helped make the American South more attractive."),
         story_detail("NOW", "Investigate the COVID-era rankings",
                      "Compare reporting periods to see whether the states at the top and bottom of the ranking change.")),
-      uiOutput("ranking_period_note"),
       plotlyOutput("net_rank_plot", height = "620px"),
       p(class = "atlas-map-note", "* Partial IRS route data")))
 }
@@ -276,7 +275,6 @@ explore_factors_tab <- function() {
                       choices = x_axis_choices, selected = "rent_share_of_income_pct"),
           selectInput("y_metric", "Y-axis: outcome",
                       choices = y_axis_choices, selected = "net_per_1000")),
-      uiOutput("scatter_period_note"),
       plotlyOutput("scatter_plot", height = "570px"),
       
       # Legend explaining the dots and the line.
@@ -302,7 +300,6 @@ explore_factors_tab <- function() {
     section_card(
       "Compare correlations across factors",
       subtitle = "Ranked by absolute Pearson correlation for the currently selected Y-axis outcome.",
-      uiOutput("correlation_period_note"),
       DTOutput("correlation_table")))
 }
 
@@ -318,6 +315,19 @@ explore_factors_tab <- function() {
 #   route_table_period_note, route_table
 
 migration_routes_tab <- function() {
+  # Decorative inline SVG icons: no additional packages or font dependencies.
+  route_reference_card <- function(symbol, heading, ...) {
+    paths <- switch(symbol,
+                    calendar = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+                    returns = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+                    people = '<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3M16 4a3 3 0 0 1 0 6M22 21v-3a4 4 0 0 0-3-3.87"/>',
+                    income = '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>')
+    div(class = "route-reference-card",
+        div(class = "route-reference-icon", `aria-hidden` = "true",
+            HTML(paste0('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">', paths, '</svg>'))),
+        div(class = "route-reference-heading", heading),
+        ...)
+  }
   tabPanel(
     title = "Migration routes",
     value = "routes",
@@ -350,16 +360,22 @@ migration_routes_tab <- function() {
           p(
             "Explore the top 10 interstate routes to see where Americans were heading."
           ),
-          uiOutput("route_chart_period_note"),
           plotlyOutput("route_bar", height = "560px")),
         section_card(
           "All available route records",
-          
-          p(
-            "The IRS migration records reveal route records and economic patterns behind interstate migration."
-          ),
-          subtitle = "N1 = tax returns (number of households migrating); N2 = exemptions (a proxy for represented persons migrating); AGI in millions of dollars.",
-          uiOutput("route_table_period_note"),
+          div(class = "route-reference-grid",
+              route_reference_card("calendar", "IRS migration period",
+                                   uiOutput("route_table_period_note"),
+                                   div(class = "route-reference-copy", "Selected reporting period")),
+              route_reference_card("returns", "N1 · Tax returns",
+                                   div(class = "route-reference-copy", "Proxy for migrating households.")),
+              route_reference_card("people", "N2 · Exemptions",
+                                   div(class = "route-reference-copy", "People represented on tax returns; a proxy for migrants.")),
+              route_reference_card("income", "AGI · Adjusted gross income",
+                                   div(class = "route-reference-copy", "Reported income in millions of dollars."))),
+          div(class = "atlas-warning route-reference-warning",
+              icon("exclamation-triangle"),
+              " Missing values are shown as N/A. Omitted source pairs cannot appear as records."),
           DTOutput("route_table"))),
     
     div(class = "atlas-alert",
@@ -396,7 +412,6 @@ compare_states_tab <- function() {
       div(class = "atlas-control-row",
           selectInput("state_a", "First state", state_choices, selected = "FL"),
           selectInput("state_b", "Second state", state_choices, selected = "CA")),
-      uiOutput("comparison_period_note"),
       DTOutput("state_comparison")))
 }
 
@@ -1177,6 +1192,20 @@ body #state_map {height:clamp(440px,48vw,620px)!important;}
 /* December 8 presentation refinements */
 body .atlas-sidebar .atlas-brand {font-family:var(--atlas-font)!important;font-size:32px;font-weight:800;letter-spacing:-.8px;line-height:1.15;}
 body .atlas-main table th, body .atlas-main table td, body .atlas-main .js-plotly-plot svg text {font-family:var(--atlas-font)!important;}
+
+/* Migration Routes: compact reference cards above the route table. */
+body .atlas-main .route-reference-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0;align-items:stretch;}
+body .atlas-main .route-reference-card {background:#203954;border:1px solid #405675;border-radius:10px;padding:16px;min-width:0;box-sizing:border-box;}
+body .atlas-main .route-reference-icon {color:#f6c76b;line-height:1;margin-bottom:10px;}
+body .atlas-main .route-reference-icon svg {display:block;width:28px;height:28px;}
+body .atlas-main .route-reference-heading {color:#f6c76b;font-size:17px;font-weight:700;line-height:1.35;margin:0 0 7px;}
+body .atlas-main .route-reference-copy {color:#c1d0e2;font-size:16px;line-height:1.45;overflow-wrap:anywhere;}
+body .atlas-main .route-reference-period {color:#f1f5fb;font-size:23px;font-weight:800;line-height:1.3;margin:0 0 4px;}
+body .atlas-main .route-reference-detail {margin:0 0 12px;}
+body .atlas-main .route-reference-warning {margin:0 0 18px;font-size:16px;line-height:1.5;}
+@media(max-width:1200px) {body .atlas-main .route-reference-grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px) {body .atlas-main .route-reference-grid {grid-template-columns:minmax(0,1fr);}}
+
 body .atlas-main .route-results {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;width:100%;}
 body .atlas-main .route-results > .atlas-card {width:100%;min-width:0;margin-bottom:0;box-sizing:border-box;}
 body .atlas-main #route_bar, body .atlas-main #route_table {width:100%!important;}
@@ -1193,6 +1222,29 @@ body .atlas-sidebar .action-button .atlas-sidebar-icon {
 }
 
 "
+
+app_css <- paste0(app_css, '
+/* ===== compact icon notes for map/trends ===== */
+.atlas-note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:8px 0 16px;}
+.atlas-note-card{background:#203954;border:1px solid #405675;border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;box-sizing:border-box;}
+.atlas-note-card-compact{padding:12px 14px;}
+.atlas-note-icon{color:var(--accent);font-size:20px;line-height:1;min-width:20px;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.atlas-note-symbol{font-size:22px;font-weight:700;}
+.atlas-note-title{font-weight:700;color:var(--ink);margin-bottom:4px;}
+.atlas-note-copy{font-size:13px;line-height:1.5;color:var(--muted);}
+.atlas-note-copy strong{color:var(--ink);font-weight:700;}
+.atlas-note-list{display:flex;flex-direction:column;gap:6px;}
+.atlas-legend-row{display:flex;align-items:center;gap:8px;}
+.atlas-legend-swatch{display:inline-block;width:12px;height:12px;border-radius:999px;flex:0 0 12px;}
+.atlas-legend-blue{background:#78b4ff;}
+.atlas-legend-blue-dark{background:#2459aa;}
+.atlas-legend-blue-light{background:#d7e8ff;}
+.atlas-legend-orange{background:#e6a35c;}
+.atlas-note-chip-row{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 16px;}
+.atlas-note-chip{background:#203954;border:1px solid #405675;border-radius:999px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;color:var(--ink);font-size:13px;line-height:1.4;}
+.atlas-note-chip .atlas-note-icon{margin-top:0;font-size:18px;}
+.atlas-note-chip strong{color:var(--ink);}
+')
 
 # JavaScript for two small behaviors:
 #   (1) highlight the sidebar button of the page that is open;

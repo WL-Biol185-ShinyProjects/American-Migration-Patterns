@@ -791,17 +791,53 @@ server <- function(input, output, session) {
   # ===========================================================================
   # C. OVERVIEW TAB  (atlas_ui.R: overview_tab)
   # ===========================================================================
-  
-  # Note above the map describing the period behind the chosen measure.
+  # Compact icon cards above the map: this is the one place where the IRS
+  # definition appears in full.
   output$map_period_note <- renderUI({
     metric_key <- input$map_metric
-    explanation <- if (metric_key %in% diverging_metric_keys) {
-      "Blue = net gains; orange = net losses; the scale is centered at zero."
+    period_label <- irs_period_labels[[input$irs_period]]
+    
+    legend_block <- if (metric_key %in% diverging_metric_keys) {
+      div(class = "atlas-note-list",
+          div(class = "atlas-legend-row",
+              span(class = "atlas-legend-swatch atlas-legend-blue"),
+              span("Blue = net gains")),
+          div(class = "atlas-legend-row",
+              span(class = "atlas-legend-swatch atlas-legend-orange"),
+              span("Orange = net losses")),
+          div(class = "atlas-legend-row",
+              icon("adjust"),
+              span("The scale is centered at zero.")))
     } else {
-      "Darker blue indicates a larger value; read the legend for the selected range."
+      div(class = "atlas-note-list",
+          div(class = "atlas-legend-row",
+              span(class = "atlas-legend-swatch atlas-legend-blue-light"),
+              span("Lighter blue = smaller values")),
+          div(class = "atlas-legend-row",
+              span(class = "atlas-legend-swatch atlas-legend-blue-dark"),
+              span("Darker blue = larger values")))
     }
-    build_period_note(metric_key, input$irs_period, input$acs_year, explanation)
+    
+    div(class = "atlas-note-grid",
+        div(class = "atlas-note-card",
+            div(class = "atlas-note-icon", icon("calendar")),
+            div(class = "atlas-note-body",
+                div(class = "atlas-note-title", paste("IRS migration period:", period_label)),
+                div(class = "atlas-note-copy",
+                    "Reported IRS counts estimate how many people moved between states during this period."))),
+        div(class = "atlas-note-card",
+            div(class = "atlas-note-icon", icon("users")),
+            div(class = "atlas-note-body",
+                div(class = "atlas-note-title", "What does an IRS exemption count?"),
+                div(class = "atlas-note-copy",
+                    "One IRS exemption represents one person counted on a tax return. Net means incoming minus outgoing. Rates per 1,000 use each state's 2020 population."))),
+        div(class = "atlas-note-card",
+            div(class = "atlas-note-icon", icon("info-circle")),
+            div(class = "atlas-note-body",
+                div(class = "atlas-note-title", "How to read the map colors"),
+                div(class = "atlas-note-copy", legend_block))))
   })
+  
   
   # --- The map: states colored by the measure picked in "Map measure" ---------
   output$state_map <- renderPlotly({
@@ -1204,8 +1240,8 @@ server <- function(input, output, session) {
                       "Chart: ten largest routes with reported N2. Table: all available route records.")
   })
   output$route_table_period_note <- renderUI({
-    build_period_note("inflow_exemptions", input$irs_period, input$acs_year,
-                      "Missing values are shown as N/A. Omitted source pairs cannot appear as records.")
+    req(input$irs_period)
+    div(class = "route-reference-period", irs_period_labels[[input$irs_period]])
   })
   
   # Bar chart of the ten largest routes.
@@ -1293,7 +1329,24 @@ server <- function(input, output, session) {
   # G. TRENDS TAB  (atlas_ui.R: trends_tab)
   # ===========================================================================
   
-  output$trend_period_note <- renderUI(build_trend_period_note(input$trend_metric))
+  output$trend_period_note <- renderUI({
+    metric_key <- input$trend_metric
+    
+    chips <- list(
+      div(class = "atlas-note-chip",
+          div(class = "atlas-note-icon atlas-note-symbol", HTML("&#9671;")),
+          span(HTML("<strong>Open diamonds</strong> mark partial IRS totals. Hover points for missing-route counts."))),
+      div(class = "atlas-note-chip",
+          div(class = "atlas-note-icon", icon("calendar")),
+          span(HTML("<strong>Sidebar year selections do not filter</strong> this chart; it always shows the full time series.")))
+    )
+    
+    if (metric_key %in% irs_metric_keys) {
+      div(class = "atlas-note-chip-row", chips)
+    } else {
+      div(class = "atlas-note-chip-row", chips[[2]])
+    }
+  })
   
   # Data for the line chart. Always has columns: state, year, value
   # (plus extra columns that depend on which measure was chosen).
