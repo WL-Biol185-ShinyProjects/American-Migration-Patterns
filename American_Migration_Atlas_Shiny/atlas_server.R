@@ -600,6 +600,11 @@ safe_correlation <- function(x_values, y_values, minimum_states = 4) {
 # ---------------------------------------------------------------------------
 
 # Shared look for every ggplot chart. Change colors/fonts here, not in the plots.
+atlas_plotly_font <- paste(
+  "-apple-system, BlinkMacSystemFont,",
+  "'SF Pro Display', 'SF Pro Text',",
+  "system-ui, 'Helvetica Neue', Arial, sans-serif"
+)
 atlas_chart_theme <- function() {
   theme_minimal(base_size = 13, base_family = "sans") +
     theme(
@@ -1600,15 +1605,50 @@ server <- function(input, output, session) {
     if (!any(plot_data$partial)) trend_chart <- trend_chart + guides(shape = "none")
     
     ggplotly(trend_chart, tooltip = "text", source = "trends") %>%
-      layout(margin = list(l = 75, r = 15, b = 65, t = 15),
-             paper_bgcolor = "#192e48", plot_bgcolor = "#192e48",
-             font = list(color = "#f1f5fb"),
-             legend = list(bgcolor = "#192e48", font = list(color = "#f1f5fb")),
-             hoverlabel = list(bgcolor = "#101f35", font = list(color = "#f1f5fb"))) %>%
-      config(displaylogo = FALSE, responsive = TRUE)
+      layout(
+        margin = list(l = 145, r = 20, b = 150, t = 20),
+        
+        xaxis = list(
+          automargin = TRUE,
+          tickfont = list(family = atlas_plotly_font, size = 17),
+          title = list(
+            text = if (is_irs_metric) "IRS period end year" else "Year",
+            font = list(family = atlas_plotly_font, size = 20)
+          )
+        ),
+        
+        yaxis = list(
+          automargin = TRUE,
+          tickfont = list(family = atlas_plotly_font, size = 17),
+          title = list(
+            text = y_axis_title,
+            font = list(family = atlas_plotly_font, size = 20),
+            standoff = 28
+          )
+        ),
+        
+        paper_bgcolor = "#192e48",
+        plot_bgcolor = "#192e48",
+        font = list(family = atlas_plotly_font, size = 18, color = "#f1f5fb"),
+        legend = list(
+          orientation = "h",
+          x = 0.5,
+          xanchor = "center",
+          y = -0.30,
+          yanchor = "top",
+          bgcolor = "#192e48",
+          font = list(
+            family = atlas_plotly_font,
+            size = 17,
+            color = "#f1f5fb"
+          )
+        ),
+        hoverlabel = list(
+          bgcolor = "#101f35",
+          font = list(family = atlas_plotly_font, size = 17, color = "#f1f5fb")
+        )
+      )
   })
-  
-  
   # ===========================================================================
   # H. ABOUT US TAB  (atlas_ui.R: about_tab)
   # ===========================================================================

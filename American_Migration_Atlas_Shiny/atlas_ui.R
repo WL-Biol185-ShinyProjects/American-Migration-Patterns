@@ -206,7 +206,7 @@ overview_tab <- function() {
     tags$section(
       class = "atlas-card atlas-map-section",
       uiOutput("map_period_note"),
-      plotlyOutput("state_map", height = "470px"),
+      plotlyOutput("state_map", height = "560px"),
       uiOutput("map_source_note"),
       # Show the exemption explainer only for IRS-based map measures.
       conditionalPanel(
@@ -233,9 +233,9 @@ overview_tab <- function() {
         story_detail("NOW", "Investigate the COVID-era rankings",
                      "Compare reporting periods to see whether the states at the top and bottom of the ranking change.")),
       uiOutput("ranking_period_note"),
-      plotlyOutput("net_rank_plot", height = "620px")))
+      plotlyOutput("net_rank_plot", height = "620px"),
+      p(class = "atlas-map-note", "* Partial IRS route data")))
 }
-
 
 
 # =============================================================================
@@ -277,7 +277,7 @@ explore_factors_tab <- function() {
           selectInput("y_metric", "Y-axis: outcome",
                       choices = y_axis_choices, selected = "net_per_1000")),
       uiOutput("scatter_period_note"),
-      plotlyOutput("scatter_plot", height = "460px"),
+      plotlyOutput("scatter_plot", height = "570px"),
       
       # Legend explaining the dots and the line.
       div(class = "factor-key", role = "group", "aria-label" = "Scatterplot legend",
@@ -433,7 +433,7 @@ trends_tab <- function() {
           selectInput("trend_state_a", "First state", state_choices, selected = "FL"),
           selectInput("trend_state_b", "Second state", state_choices, selected = "CA")),
       uiOutput("trend_period_note"),
-      plotlyOutput("trend_plot", height = "480px"),
+      plotlyOutput("trend_plot", height = "650px"),
       div(class = "atlas-alert",
           "ACS estimates may represent overlapping multi-year periods and monetary values use their own survey-year inflation bases. ACS population is available for reference years 2019–2024; the separate population-estimates file contains 2020 and 2025 endpoints. IRS per-1,000 values use the fixed 2020 population denominator.")))
 }
@@ -509,69 +509,124 @@ about_tab <- function() {
 #
 # Slots filled by atlas_server.R (section I): the source_csv_* links, download_master
 
+# Replace only data_and_methods_tab() in your existing atlas_ui.R with this function.
+# Uses the existing helpers and download IDs; no server changes required.
 data_and_methods_tab <- function() {
-  tabPanel(
-    title = "Data & methods", value = "methods",
-    h1("Data, definitions & limitations"),
-    p(class = "atlas-lede",
-      "All figures are recalculated from the 15 clean CSV files included in this project. The app uses no older housing table or annual population data that are not present in the new release."),
-    
-    div(class = "story-standalone story-disclosures methods-guide",
-        story_detail("START HERE", "What does the migration data actually count?",
-                     "IRS exemptions are a proxy for represented persons on tax returns, not a complete count of everyone who moved."),
-        story_detail("REMEMBER", "Missing is not zero",
-                     "Suppressed or omitted routes can make reported state totals incomplete. Correlation does not establish causation.")),
-    
-    # --- Where the original data came from (list is defined in atlas_server.R) ---
-    section_card(
-      "Data sources",
-      subtitle = "The original data were obtained from these websites.",
-      tags$ul(class = "atlas-file-list",
-              lapply(data_source_websites, function(source_website) {
-                tags$li(tags$b(source_website$name), tags$br(),
-                        tags$a(href = source_website$url, target = "_blank",
-                               rel = "noopener noreferrer", source_website$url))
-              }))),
-    
-    div(class = "two-even",
-        # --- Left: files you can download ---
-        section_card(
-          "CSV Files",
-          p("Download the original project CSVs by filename. Files are sorted by same data source origin."),
-          lapply(names(source_groups), function(group_name) {
-            tags$details(tags$summary(group_name), source_links(source_groups[[group_name]]))
-          }),
-          downloadButton("download_master", "Export selected state dataset (CSV)")),
-        
-        # --- Right: how each number is calculated ---
-        section_card(
-          "How we calculate metrics",
-          h3("What does an IRS exemption count?"),
-          p("In IRS migration data, each exemption represents one person listed on a tax return."),
-          p(exemption_example),
-          h3(partial_irs_heading), p(partial_irs_text),
-          h3("How to read the numbers"),
-          tags$ul(
-            tags$li(tags$b("Net migration"), " = incoming exemptions − outgoing exemptions."),
-            tags$li(tags$b("Rate per 1,000"), " = (incoming, outgoing, or net exemptions ÷ the state’s 2020 population) × 1,000.",
-                    p("Example: The reported counts show 50 more people moved in than out. In a state with 10,000 residents in 2020, that’s a net gain of 5 per 1,000.")),
-            tags$li(tags$b("Population growth (%)"), " = (2025 population − 2020 population) ÷ 2020 population × 100."),
-            tags$li(tags$b("ACS population change (%)"), " = population change since 2020 ÷ 2020 population × 100. Both values come from ACS."),
-            tags$li(tags$b("Unemployment (%)"), " = unemployed people ÷ civilian labor force × 100."),
-            tags$li(tags$b("Poverty (%)"), " = people below the poverty line ÷ people with known poverty status × 100."),
-            tags$li(tags$b("Home-to-income ratio"), " = median home value ÷ median household income."),
-            tags$li(tags$b("Rent share (%)"), " = the median share of household income spent on rent, as reported by ACS.")))),
-    
-    section_card(
-      "Important interpretation and data-quality notes",
-      tags$ul(
-        tags$li("Both IRS inflow and outflow files describe the same routes. We analyze each pair once rather than add both source files."),
-        tags$li("Migration entries use the source field 'exemptions' (N2), not a complete count of all people moving. Some pairs are suppressed or omitted, so reported state totals can be incomplete."),
-        tags$li("The route universe includes 50 states and Washington, D.C.; maps and state comparisons cover the 50 states only."),
-        tags$li("AGI is measured in thousands of dollars. Some paired IRS files differ by $1,000 of AGI for a few historic routes; the inflow view is used consistently."),
-        tags$li("IRS rates retain the fixed 2020 population-estimate denominator for consistency. ACS population is shown separately and is not substituted into these rates."),
-        tags$li("ACS Total Population supplies reference-year observations for 2019–2024. Its percentage change uses ACS 2020 as the baseline. The separate 2020–2025 endpoint comparison uses the population-estimates file; these sources are not spliced into a single series."),
-        tags$li("Our study only examines correlation between state characteristics and migrations. Correlation is not necessarily causation.")))
+  detail <- function(heading, ..., expanded = FALSE) {
+    tags$details(class = "atlas-story-detail methods-detail",
+                 open = if (expanded) "open" else NULL,
+                 tags$summary(tags$span(class = "story-step-title", heading)),
+                 div(class = "methods-detail-body", ...))
+  }
+  source_card <- function(title, description, years, website, groups) {
+    div(class = "methods-source-card",
+        h3(title), p(class = "methods-description", description),
+        div(class = "methods-years", years),
+        tags$a(href = website$url, target = "_blank", rel = "noopener noreferrer",
+               title = website$name, "Visit original data source"),
+        tags$hr(),
+        lapply(groups, function(group_name) {
+          detail(group_name, source_links(source_groups[[group_name]]))
+        }))
+  }
+  tabPanel(title = "Data & methods", value = "methods",
+           div(class = "methods-redesign",
+               tags$style(HTML("
+        .atlas-main .methods-redesign {width:100%;min-width:0;}
+        .atlas-main .methods-redesign .atlas-card {box-sizing:border-box;min-width:0;width:100%;margin-bottom:20px;}
+        .atlas-main .methods-redesign .methods-source-grid,
+        .atlas-main .methods-redesign .methods-two-grid {display:grid;gap:18px;align-items:start;margin-top:12px;}
+        .atlas-main .methods-redesign .methods-source-grid {grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
+        .atlas-main .methods-redesign .methods-two-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+        .atlas-main .methods-redesign .methods-source-card,
+        .atlas-main .methods-redesign .methods-inner-card {background:#203954;border:1px solid #405675;border-radius:12px;padding:20px;min-width:0;box-sizing:border-box;}
+        .atlas-main .methods-redesign .methods-source-card {display:flex;flex-direction:column;}
+        .atlas-main .methods-redesign .methods-source-card h3,
+        .atlas-main .methods-redesign .methods-inner-card h3 {margin:0 0 10px;color:#f6c76b;font-size:22px;line-height:1.3;}
+        .atlas-main .methods-redesign .methods-description {color:#c1d0e2;font-size:17px;line-height:1.5;margin-bottom:8px;}
+        .atlas-main .methods-redesign .methods-years {font-size:25px;font-weight:800;color:#f1f5fb;margin:6px 0 12px;}
+        .atlas-main .methods-redesign .methods-source-card a {color:#f6c76b;font-size:16px;font-weight:600;overflow-wrap:anywhere;}
+        .atlas-main .methods-redesign .methods-source-card hr {border-color:#405675;margin:16px 0;}
+        .atlas-main .methods-redesign .methods-detail {background:#203954;border:1px solid #526984;border-radius:8px;margin-bottom:8px;min-width:0;}
+        .atlas-main .methods-redesign .methods-detail summary {padding:12px 14px;cursor:pointer;font-size:17px;font-weight:700;line-height:1.4;}
+        .atlas-main .methods-redesign .methods-detail .story-step-title {font-size:17px;overflow-wrap:anywhere;}
+        .atlas-main .methods-redesign .methods-detail[open] {border-color:#f6c76b;}
+        .atlas-main .methods-redesign .methods-detail-body {padding:6px 14px 14px;overflow-wrap:anywhere;color:#f1f5fb;font-size:17px;line-height:1.55;}
+        .atlas-main .methods-redesign .methods-detail-body p,
+        .atlas-main .methods-redesign .methods-detail-body li {font-size:17px;line-height:1.55;padding:0;margin:0 0 8px;}
+        .atlas-main .methods-redesign .methods-detail-body ul {padding-left:22px;margin:0;}
+        .atlas-main .methods-redesign .methods-download-row {margin-top:18px;}
+        .atlas-main .methods-redesign .methods-download-row .btn {display:block;width:100%;white-space:normal;padding:12px;font-weight:700;box-sizing:border-box;}
+        .atlas-main .methods-redesign .methods-example {display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:8px;align-items:center;text-align:center;margin:18px 0;}
+        .atlas-main .methods-redesign .methods-example-symbol {font-size:28px;color:#f6c76b;margin-bottom:8px;}
+        .atlas-main .methods-redesign .methods-example-label {font-size:19px;font-weight:800;color:#f1f5fb;}
+        .atlas-main .methods-redesign .methods-example-caption {font-size:15px;color:#c1d0e2;}
+        .atlas-main .methods-redesign .methods-missing {font-size:32px;font-weight:800;color:#f6c76b;text-align:center;margin:20px 0;}
+        .atlas-main .methods-redesign .methods-inner-card p {font-size:17px;line-height:1.55;}
+        .atlas-main .methods-redesign .methods-metric-group {min-width:0;}
+        .atlas-main .methods-redesign .methods-metric-group h3 {color:#f6c76b;font-size:21px;margin:0 0 12px;}
+        .atlas-main .methods-redesign .atlas-file-list {padding-left:18px;overflow-wrap:anywhere;}
+        .atlas-main .methods-redesign .atlas-file-list a {font-size:15px;overflow-wrap:anywhere;}
+        @media(max-width:1150px) {.atlas-main .methods-redesign .methods-source-grid {grid-template-columns:minmax(0,1fr);}}
+        @media(max-width:850px) {.atlas-main .methods-redesign .methods-two-grid {grid-template-columns:minmax(0,1fr);}}
+      ")),
+               h1("Data, definitions & limitations"),
+               p(class = "atlas-lede", "All figures are recalculated from the 15 clean CSV files included in this project. The app uses no older housing table or annual population data that are not present in the new release."),
+               section_card("Data sources & downloads",
+                            p(class = "atlas-sub", "Explore the original sources and download the datasets used throughout the atlas."),
+                            div(class = "methods-source-grid",
+                                source_card("U.S. Census Bureau", "State population estimates", "2020–2025",
+                                            data_source_websites[[3]], c("Population estimates")),
+                                source_card("American Community Survey", "Socioeconomic indicators · 5-year estimates", "2019–2024",
+                                            data_source_websites[[1]], c("ACS surveys")),
+                                source_card("Internal Revenue Service", "Interstate migration records", "2019–2023",
+                                            data_source_websites[[2]], c("IRS inflows", "IRS outflows"))),
+                            div(class = "methods-download-row", downloadButton("download_master", "Export selected state dataset (CSV)"))),
+               section_card("Understanding the migration data",
+                            div(class = "methods-two-grid",
+                                div(class = "methods-inner-card",
+                                    h3("What does an IRS exemption count?"),
+                                    p("IRS exemptions are a proxy for represented persons on tax returns, not a complete count of everyone who moved."),
+                                    div(class = "methods-example",
+                                        div(div(class = "methods-example-symbol", icon("user"), " ", icon("user"), " ", icon("user"), " ", icon("user")),
+                                            div(class = "methods-example-label", "4 exemptions"),
+                                            div(class = "methods-example-caption", "4 represented individuals")),
+                                        div(class = "methods-example-symbol", "→"),
+                                        div(div(class = "methods-example-symbol", icon("file")),
+                                            div(class = "methods-example-label", "1 tax return"),
+                                            div(class = "methods-example-caption", "1 filed return"))),
+                                    detail("See the family-of-four example", p(exemption_example))),
+                                div(class = "methods-inner-card",
+                                    h3(partial_irs_heading),
+                                    p("Suppressed or omitted routes can make reported state migration totals incomplete."),
+                                    div(class = "methods-missing", "Missing ≠ zero"),
+                                    detail("What does missing data mean?", p(partial_irs_text))))),
+               section_card("How we calculate metrics",
+                            p(class = "atlas-sub", "Select a measure to see its definition and calculation."),
+                            div(class = "methods-two-grid",
+                                div(class = "methods-metric-group", h3("Migration & population"),
+                                    detail("Net migration", p("Incoming exemptions − outgoing exemptions.")),
+                                    detail("Rate per 1,000", p("(Incoming, outgoing, or net exemptions ÷ the state’s 2020 population) × 1,000."),
+                                           p("Example: The reported counts show 50 more people moved in than out. In a state with 10,000 residents in 2020, that’s a net gain of 5 per 1,000.")),
+                                    detail("Population growth (%)", p("((2025 population − 2020 population) ÷ 2020 population) × 100.")),
+                                    detail("ACS population change (%)", p("(Population change since 2020 ÷ 2020 population) × 100. Both values come from ACS."))),
+                                div(class = "methods-metric-group", h3("Economic & housing conditions"),
+                                    detail("Unemployment (%)", p("(Unemployed people ÷ civilian labor force) × 100.")),
+                                    detail("Poverty (%)", p("(People below the poverty line ÷ people with known poverty status) × 100.")),
+                                    detail("Home-to-income ratio", p("Median home value ÷ median household income.")),
+                                    detail("Rent share (%)", p("The median share of household income spent on rent, as reported by ACS."))))),
+               section_card("Important interpretation and data-quality notes",
+                            detail("IRS data coverage and reporting limitations", tags$ul(
+                              tags$li("Both IRS inflow and outflow files describe the same routes. We analyze each pair once rather than add both source files."),
+                              tags$li("Migration entries use the source field 'exemptions' (N2), not a complete count of all people moving. Some pairs are suppressed or omitted, so reported state totals can be incomplete."),
+                              tags$li("The route universe includes 50 states and Washington, D.C.; maps and state comparisons cover the 50 states only."),
+                              tags$li("AGI is measured in thousands of dollars. Some paired IRS files differ by $1,000 of AGI for a few historic routes; the inflow view is used consistently."))),
+                            detail("Population estimates and ACS comparability", tags$ul(
+                              tags$li("IRS rates retain the fixed 2020 population-estimate denominator for consistency. ACS population is shown separately and is not substituted into these rates."),
+                              tags$li("ACS Total Population supplies reference-year observations for 2019–2024. Its percentage change uses ACS 2020 as the baseline. The separate 2020–2025 endpoint comparison uses the population-estimates file; these sources are not spliced into a single series."))),
+                            detail("Correlation, causation and interpretation",
+                                   p("Our study only examines correlation between state characteristics and migrations. Correlation is not necessarily causation."), expanded = TRUE))
+           )
   )
 }
 
@@ -947,6 +1002,170 @@ body {background:linear-gradient(145deg,#101f35,#142841);min-height:100vh;}
 .atlas-main .selectize-input input::placeholder {color:#aebdd0;}
 @media(max-width:760px) {.atlas-sidebar {border-right:0;border-bottom:1px solid var(--line);}}
 
+
+/* ATLAS DARK V3 — final cascade; applied after all original layout rules.
+   Semantic map fills and photo pixels are deliberately not overridden. */
+:root {
+  --atlas-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --atlas-page: #101f35; --atlas-card-bg: #192e48;
+  --atlas-raised: #203954; --atlas-control-bg: #12243b;
+  --atlas-gold: #f6c76b; --ink: #f1f5fb; --muted: #c1d0e2;
+  --line: #405675; --soft: #203954; --accent: #f6c76b;
+  --accent-dark: #f6c76b; --warning: #ffd28a;
+}
+html, html body {background:#101f35!important;color:var(--ink)!important;color-scheme:dark;min-height:100%;font-family:var(--atlas-font)!important;}
+html body {min-height:100vh;}
+body .container-fluid, body .atlas-shell, body .atlas-main,
+body .atlas-main .tab-content, body .atlas-main .tab-pane {background:#101f35!important;color:var(--ink)!important;}
+body .atlas-shell {min-height:100vh;}
+body .atlas-main {max-width:none;}
+body .atlas-sidebar {background:linear-gradient(160deg,#0d1b2e,#192e48)!important;border-color:var(--line)!important;}
+body .atlas-brand, body .atlas-brand small, body .atlas-main h1, body .atlas-main h2,
+body .atlas-main h3, body .atlas-main h4, body .atlas-main h5, body .atlas-main h6,
+body .atlas-main p, body .atlas-main label, body .atlas-main summary,
+body .atlas-main table, body .atlas-main button, body .atlas-main input,
+body .atlas-main select, body .atlas-main textarea, body .atlas-sidebar button,
+body .selectize-input, body .selectize-input input, body .selectize-dropdown,
+body .dataTables_wrapper, body .dt-container {font-family:var(--atlas-font)!important;}
+body .atlas-brand, body .atlas-main h1, body .atlas-main h2, body .atlas-main h3,
+body .atlas-main h4, body .atlas-main h5, body .atlas-main h6, body .atlas-nav-label,
+body .about-eyebrow, body .atlas-main .atlas-summary-heading {color:var(--atlas-gold)!important;}
+body .atlas-sidebar .action-button {color:var(--ink)!important;}
+body .atlas-sidebar .action-button:hover {background:#2a4260!important;color:var(--atlas-gold)!important;}
+body .atlas-sidebar .action-button.atlas-active {background:var(--atlas-gold)!important;color:#101f35!important;}
+body .atlas-main .atlas-card, body .atlas-main .team-card, body .atlas-main .panel,
+body .atlas-main .panel-body, body .atlas-main .well, body .atlas-main .card {
+  background:var(--atlas-card-bg)!important;color:var(--ink)!important;border-color:var(--line)!important;
+}
+body .atlas-main .atlas-reporting-controls, body .atlas-main .atlas-selection,
+body .atlas-main .stat-card, body .atlas-main .story-standalone,
+body .atlas-main .panel-heading {background:var(--atlas-raised)!important;color:var(--ink)!important;border-color:var(--line)!important;}
+body .atlas-main .stat-value, body .atlas-main .atlas-selection-label {color:var(--atlas-gold)!important;}
+body .atlas-main .atlas-lede, body .atlas-main .atlas-sub, body .atlas-main .atlas-definition,
+body .atlas-main .atlas-map-note, body .atlas-main .stat-label, body .atlas-main .stat-sub,
+body .atlas-main .team-bio, body .atlas-main .team-discipline {color:var(--muted)!important;}
+body .atlas-main .atlas-warning, body .atlas-main .shiny-output-error {color:var(--warning)!important;}
+body .atlas-main .atlas-alert {background:#27354a!important;color:#ffe1a7!important;border-left-color:var(--atlas-gold)!important;}
+body .atlas-main .atlas-story-hero {background:linear-gradient(135deg,#0e2038,#294561)!important;}
+body .atlas-main .atlas-story-detail {background:#203954!important;border-color:#607590!important;}
+body .atlas-main .atlas-story-detail:hover, body .atlas-main .atlas-story-detail[open] {background:#2c4868!important;border-color:var(--atlas-gold)!important;}
+body .atlas-main .atlas-story-detail summary, body .atlas-main .atlas-story-detail p {color:var(--ink)!important;}
+body .atlas-main .story-step, body .atlas-main .story-kicker, body .atlas-main .atlas-story-detail summary::after {color:var(--atlas-gold)!important;}
+body .atlas-main a, body .atlas-main a:visited {color:var(--atlas-gold)!important;}
+body .atlas-main a:hover {color:#ffe5a8!important;}
+body .form-control, body .selectize-control .selectize-input,
+body .selectize-control.single .selectize-input.input-active, body .selectize-dropdown,
+body .selectize-dropdown .optgroup-header, body .dropdown-menu,
+body .atlas-main input:not([type=checkbox]):not([type=radio]), body .atlas-main select,
+body .atlas-main textarea {background:var(--atlas-control-bg)!important;color:var(--ink)!important;border-color:#637b9a!important;box-shadow:none!important;}
+body .selectize-input .item, body .selectize-input input {color:var(--ink)!important;}
+body .selectize-input input {background:transparent!important;}
+body .selectize-dropdown .active, body .selectize-dropdown .selected, body .dropdown-menu > li > a:hover {background:var(--atlas-gold)!important;color:#101f35!important;}
+body .selectize-dropdown .option:not(.active):not(.selected), body .dropdown-menu > li > a {color:var(--ink)!important;}
+body .atlas-main .btn, body .atlas-main a.btn {background:#142841!important;color:var(--atlas-gold)!important;border-color:var(--atlas-gold)!important;}
+body .atlas-main .btn:hover, body .atlas-main a.btn:hover, body .atlas-main .btn:active {background:var(--atlas-gold)!important;color:#101f35!important;}
+body .atlas-main .btn:disabled, body .atlas-main .btn.disabled, body .atlas-main input:disabled,
+body .atlas-main select:disabled, body .selectize-control.disabled .selectize-input {background:#263951!important;color:#aebdd0!important;border-color:var(--line)!important;}
+body .atlas-main .dataTables_wrapper, body .atlas-main .dt-container,
+body .atlas-main .dataTables_scroll, body .atlas-main .dataTables_scrollHead,
+body .atlas-main .dataTables_scrollHeadInner, body .atlas-main .dataTables_scrollBody,
+body .atlas-main .dt-scroll, body .atlas-main .dt-scroll-head, body .atlas-main .dt-scroll-body {background:var(--atlas-card-bg)!important;color:var(--ink)!important;}
+body .atlas-main table.dataTable, body .atlas-main table.table {background:var(--atlas-card-bg)!important;color:var(--ink)!important;border-color:var(--line)!important;}
+body .atlas-main table.dataTable thead th, body .atlas-main table.dataTable thead td,
+body .atlas-main table.table thead th {background:#263f5d!important;color:var(--atlas-gold)!important;border-color:#61728a!important;}
+body .atlas-main table.dataTable tbody tr, body .atlas-main table.table tbody tr {background:#192e48!important;color:var(--ink)!important;}
+body .atlas-main table.dataTable tbody tr:nth-child(even), body .atlas-main table.table tbody tr:nth-child(even) {background:#203954!important;}
+body .atlas-main table.dataTable tbody tr:hover, body .atlas-main table.table tbody tr:hover,
+body .atlas-main table.dataTable tbody tr.selected {background:#304e70!important;}
+body .atlas-main table.dataTable tbody td, body .atlas-main table.dataTable tbody th,
+body .atlas-main table.table tbody td, body .atlas-main table.table tbody th {background:transparent!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important;}
+body .atlas-main .dataTables_info, body .atlas-main .dataTables_length, body .atlas-main .dataTables_filter,
+body .atlas-main .dt-info, body .atlas-main .dt-length, body .atlas-main .dt-search {color:var(--muted)!important;}
+body .atlas-main .dataTables_paginate .paginate_button, body .atlas-main .dt-paging .dt-paging-button {background:#142841!important;color:var(--ink)!important;border-color:transparent!important;box-shadow:none!important;}
+body .atlas-main .dataTables_paginate .paginate_button.current, body .atlas-main .dataTables_paginate .paginate_button:hover,
+body .atlas-main .dt-paging .dt-paging-button.current, body .atlas-main .dt-paging .dt-paging-button:hover {background:var(--atlas-gold)!important;color:#101f35!important;border-color:var(--atlas-gold)!important;}
+body .atlas-main .dataTables_paginate .paginate_button.disabled, body .atlas-main .dt-paging .dt-paging-button.disabled {background:#263951!important;color:#aebdd0!important;border-color:transparent!important;}
+body .atlas-main .shiny-plot-output, body .atlas-main .plotly, body .atlas-main .html-widget,
+body .atlas-main .js-plotly-plot, body .atlas-main .plot-container, body .atlas-main .svg-container {background:var(--atlas-card-bg)!important;}
+/* Plotly text is SVG; set the font without touching data colors or geometry. */
+body .atlas-main .js-plotly-plot svg text {font-family:var(--atlas-font)!important;}
+body .atlas-main .js-plotly-plot .modebar {background:transparent!important;}
+body .atlas-main .js-plotly-plot .modebar-btn path {fill:var(--muted)!important;}
+body .atlas-main .js-plotly-plot .modebar-btn:hover path {fill:var(--atlas-gold)!important;}
+body .atlas-main .team-photo-shell {background:#203954!important;border-color:var(--atlas-gold)!important;}
+body .atlas-theme-version {font-family:var(--atlas-font)!important;color:#c1d0e2!important;font-size:11px;letter-spacing:.65px;padding:10px 10px 18px;line-height:1.3;}
+
+
+/* ATLAS TYPE V4 — larger, readable text; photo credits are the exception. */
+html body {font-size:20px;line-height:1.6;}
+body .atlas-brand {font-size:30px;line-height:1.18;}
+body .atlas-sidebar .action-button {font-size:18px;line-height:1.4;white-space:normal;}
+body .atlas-nav-label, body .atlas-theme-version {font-size:14px;}
+body .atlas-main h1 {font-size:clamp(32px,3.2vw,44px);}
+body .atlas-main h2 {font-size:28px;line-height:1.3;}
+body .atlas-main h3 {font-size:23px;line-height:1.4;}
+body .atlas-main h4, body .atlas-main h5, body .atlas-main h6 {font-size:20px;line-height:1.4;}
+body .atlas-main p, body .atlas-main li, body .atlas-main summary,
+body .atlas-main .atlas-lede, body .atlas-main .atlas-sub,
+body .atlas-main .team-bio, body .atlas-main .story-lead,
+body .atlas-main .atlas-story-detail p {font-size:20px;line-height:1.6;}
+body .atlas-main .atlas-period-note, body .atlas-main .atlas-definition,
+body .atlas-main .atlas-warning, body .atlas-main .atlas-map-note,
+body .atlas-main .factor-key, body .atlas-main .atlas-alert,
+body .atlas-main .atlas-selection, body .atlas-main .atlas-badge,
+body .atlas-main .team-discipline, body .atlas-main .team-link,
+body .atlas-main .stat-label, body .atlas-main .stat-sub {font-size:18px;line-height:1.55;}
+body .atlas-main .atlas-summary-heading {font-size:23px!important;}
+body .atlas-main .atlas-selection-label, body .atlas-main .about-eyebrow,
+body .atlas-main .story-kicker, body .atlas-main .story-step {font-size:15px;line-height:1.4;}
+body .atlas-main .story-step-title {font-size:19px;line-height:1.4;}
+body .atlas-main .story-question {font-size:clamp(30px,3vw,40px);line-height:1.2;}
+body .atlas-main .team-card .team-name {font-size:26px;}
+body .atlas-main .stat-value {font-size:clamp(29px,2.8vw,38px);line-height:1.2;}
+body .atlas-main label, body .atlas-main .btn, body .atlas-main a.btn,
+body .atlas-main .form-control, body .selectize-control .selectize-input,
+body .selectize-control .selectize-input input, body .selectize-dropdown,
+body .selectize-dropdown .option, body .selectize-dropdown .optgroup-header,
+body .atlas-main input, body .atlas-main select {font-size:18px;line-height:1.45;}
+body .atlas-main .form-control, body .atlas-main .selectize-input {min-height:48px;height:auto;}
+body .atlas-main .selectize-input .item {white-space:normal;overflow-wrap:anywhere;}
+body .atlas-main .dataTables_wrapper, body .atlas-main .dt-container,
+body .atlas-main table, body .atlas-main table th, body .atlas-main table td,
+body .atlas-main .dataTables_info, body .atlas-main .dataTables_length,
+body .atlas-main .dataTables_filter, body .atlas-main .dataTables_paginate .paginate_button,
+body .atlas-main .dt-info, body .atlas-main .dt-length, body .atlas-main .dt-search,
+body .atlas-main .dt-paging .dt-paging-button {font-size:17px;line-height:1.5;}
+body .atlas-main .dataTables_wrapper, body .atlas-main .dt-container {overflow-x:auto;}
+body .atlas-main table.dataTable thead th, body .atlas-main table.dataTable tbody td,
+body .atlas-main table.table th, body .atlas-main table.table td {font-size:17px;line-height:1.5;overflow-wrap:normal;}
+body .atlas-main .atlas-file-list a {overflow-wrap:anywhere;}
+/* No change to image-reference text, including the clickable link. */
+body .atlas-main .story-figure figcaption, body .atlas-main .story-figure figcaption a {font-size:13px;line-height:1.5;}
+/* Increase plotting room rather than scaling SVG text after layout. */
+body #state_map {height:clamp(440px,48vw,620px)!important;}
+@media(max-width:1350px) {
+  body .atlas-main .two-even, body .atlas-main .two-panels {grid-template-columns:minmax(0,1fr);gap:0;}
+  body .atlas-main .kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  body .atlas-main .team-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:760px) {
+  body .atlas-brand {font-size:27px;}
+  body .atlas-main .team-grid {grid-template-columns:minmax(0,1fr);}
+  body .atlas-main h1 {font-size:32px;}
+  body .atlas-main h2 {font-size:26px;}
+  body .atlas-sidebar .action-button {font-size:17px;}
+}
+@media(max-width:420px) {
+  body .atlas-main .kpi-grid {grid-template-columns:minmax(0,1fr);}
+}
+
+
+/* December 8 presentation refinements */
+body .atlas-sidebar .atlas-brand {font-family:var(--atlas-font)!important;font-size:32px;font-weight:800;letter-spacing:-.8px;line-height:1.15;}
+body .atlas-main table th, body .atlas-main table td, body .atlas-main .js-plotly-plot svg text {font-family:var(--atlas-font)!important;}
+body .atlas-main .route-results {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;width:100%;}
+body .atlas-main .route-results > .atlas-card {width:100%;min-width:0;margin-bottom:0;box-sizing:border-box;}
+body .atlas-main #route_bar, body .atlas-main #route_table {width:100%!important;}
 "
 
 # JavaScript for two small behaviors:
@@ -968,7 +1187,7 @@ app_js <- "$(document).on('shiny:connected', function() {
     // scales with the page. On narrow screens the color bar is made slimmer.
     // (The color bar's orientation is never changed: plotly cannot redraw that
     // cleanly, which used to break the map when the window was resized.)
-    Plotly.relayout(el, {'autosize': true, 'margin.r': narrow ? 70 : 95});
+    Plotly.relayout(el, {'autosize': true, 'margin.r': narrow ? 110 : 150});
     Plotly.restyle(el, {
       'colorbar.thickness': narrow ? 10 : 15,
       'colorbar.len': narrow ? 0.8 : 0.67
@@ -995,71 +1214,11 @@ app_js <- "$(document).on('shiny:connected', function() {
 
 ui <- fluidPage(
   # Page title, CSS and JavaScript
-  tags$head(
-    tags$title("American Migration Atlas – R Shiny"),
-    tags$style(HTML(app_css)),
-    
-    tags$style(HTML("
-      :root {
-        --atlas-font: -apple-system, BlinkMacSystemFont,
-        'SF Pro Display', 'SF Pro Text', system-ui,
-        'Helvetica Neue', Arial, sans-serif;
-      }
-
-      html body,
-      body .atlas-main,
-      body .atlas-main h1,
-      body .atlas-main h2,
-      body .atlas-main h3,
-      body .atlas-main h4,
-      body .atlas-main p,
-      body .atlas-main label,
-      body .atlas-main summary,
-      body .atlas-main table,
-      body .atlas-main table th,
-      body .atlas-main table td,
-      body .atlas-sidebar,
-      body .atlas-sidebar button,
-      body .selectize-input,
-      body .selectize-dropdown,
-      body .dataTables_wrapper,
-      body .dt-container,
-      body .atlas-main .js-plotly-plot svg text {
-        font-family: var(--atlas-font) !important;
-      }
-
-      body .atlas-sidebar .atlas-brand {
-        font-family: var(--atlas-font) !important;
-        font-size: 32px;
-        font-weight: 800;
-        letter-spacing: -0.8px;
-        line-height: 1.15;
-      }
-    ")),
-    tags$style(HTML("
-  body .atlas-main .route-results {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    width: 100%;
-  }
-
-  body .atlas-main .route-results > .atlas-card {
-    width: 100%;
-    min-width: 0;
-    margin-bottom: 0;
-    box-sizing: border-box;
-  }
-
-  body .atlas-main #route_bar {
-    width: 100% !important;
-  }
-
-  body .atlas-main #route_table {
-    width: 100% !important;
-  }
-")),
-    tags$script(HTML(app_js))),
+  tags$head(tags$title("American Migration Atlas — R Shiny"),
+            tags$meta(name = "atlas-theme-build", content = "navy-gold-v4"),
+            tags$style(HTML(app_css)),
+            tags$script(HTML(app_js))),
+  
   # Keyboard-accessibility link (visible only when tabbing to it)
   tags$a(href = "#atlas_main", class = "atlas-skip-link", "Skip to main content"),
   
@@ -1081,4 +1240,5 @@ ui <- fluidPage(
       )
   )
 )
+
 
