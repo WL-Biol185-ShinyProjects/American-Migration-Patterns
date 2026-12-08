@@ -967,23 +967,147 @@ server <- function(input, output, session) {
                       "* indicates partial IRS totals. Rankings use reported totals, including partial states.")
   })
   
-  # Bar chart: the 6 states with the highest and the 6 with the lowest net migration.
-  output$net_rank_plot <- renderPlot({
-    states_ranked_high_to_low <- arrange(state_metrics(), desc(net_per_1000))
-    top_and_bottom_states <- bind_rows(head(states_ranked_high_to_low, 6),
-                                       tail(states_ranked_high_to_low, 6))
-    top_and_bottom_states$label <- paste0(top_and_bottom_states$state,
-                                          ifelse(top_and_bottom_states$has_missing_routes, " *", ""))
-    top_and_bottom_states$gain_or_loss <- ifelse(top_and_bottom_states$net_per_1000 >= 0,
-                                                 "Net gain", "Net loss")
+  # Bar chart: the 6 highest and 6 lowest net migration states.
+  output$net_rank_plot <- renderPlotly({
     
-    ggplot(top_and_bottom_states,
-           aes(reorder(label, net_per_1000), net_per_1000, fill = gain_or_loss)) +
-      geom_bar(stat = "identity", width = .7) + coord_flip() +
-      scale_fill_manual(values = c("Net gain" = "#78b4ff", "Net loss" = "#f6b36e")) +
-      labs(x = NULL, y = metric_labels[["net_per_1000"]], caption = "* Partial IRS route data") +
-      atlas_chart_theme() +
-      theme(legend.position = "none", panel.grid.major.y = element_blank())
+    states_ranked_high_to_low <- arrange(
+      state_metrics(),
+      desc(net_per_1000)
+    )
+    
+    top_and_bottom_states <- bind_rows(
+      head(states_ranked_high_to_low, 6),
+      tail(states_ranked_high_to_low, 6)
+    )
+    
+    top_and_bottom_states$label <- paste0(
+      top_and_bottom_states$state,
+      ifelse(
+        top_and_bottom_states$has_missing_routes,
+        " *", ""
+      )
+    )
+    
+    top_and_bottom_states$bar_color <- ifelse(
+      top_and_bottom_states$net_per_1000 >= 0,
+      "#78b4ff",
+      "#f6b36e"
+    )
+    
+    chart_font <- paste(
+      "-apple-system, BlinkMacSystemFont,",
+      "'SF Pro Display', 'SF Pro Text',",
+      "system-ui, 'Helvetica Neue', Arial, sans-serif"
+    )
+    
+    plot_ly(
+      data = top_and_bottom_states,
+      x = ~net_per_1000,
+      y = ~label,
+      type = "bar",
+      orientation = "h",
+      
+      marker = list(
+        color = top_and_bottom_states$bar_color
+      ),
+      
+      hovertemplate = paste0(
+        "%{y}<br>",
+        "Net migration per 1,000: %{x:.2f}",
+        "<extra></extra>"
+      )
+      
+    ) %>%
+      layout(
+        
+        font = list(
+          family = chart_font,
+          size = 20,
+          color = "#f1f5fb"
+        ),
+        
+        xaxis = list(
+          title = list(
+            text = "Net migration proxy per 1,000",
+            font = list(
+              family = chart_font,
+              size = 24
+            ),
+            standoff = 16
+          ),
+          
+          tickfont = list(
+            family = chart_font,
+            size = 19
+          ),
+          
+          gridcolor = "#405675",
+          zeroline = TRUE,
+          zerolinecolor = "#8095ad",
+          zerolinewidth = 1.5,
+          automargin = TRUE
+        ),
+        
+        yaxis = list(
+          title = "",
+          tickfont = list(
+            family = chart_font,
+            size = 20
+          ),
+          
+          categoryorder = "array",
+          categoryarray = rev(
+            as.character(top_and_bottom_states$label)
+          ),
+          
+          showgrid = FALSE,
+          automargin = TRUE
+        ),
+        
+        margin = list(
+          l = 200,
+          r = 30,
+          t = 20,
+          b = 120
+        ),
+        
+        annotations = list(
+          list(
+            text = "* Partial IRS route data",
+            x = 0,
+            y = -0.18,
+            xref = "paper",
+            yref = "paper",
+            xanchor = "left",
+            showarrow = FALSE,
+            font = list(
+              family = chart_font,
+              size = 16,
+              color = "#c1d0e2"
+            )
+          )
+        ),
+        
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor = "rgba(0,0,0,0)",
+        
+        hoverlabel = list(
+          bgcolor = "#101f35",
+          font = list(
+            family = chart_font,
+            size = 18,
+            color = "#f1f5fb"
+          )
+        ),
+        
+        bargap = 0.25,
+        showlegend = FALSE
+        
+      ) %>%
+      config(
+        displaylogo = FALSE,
+        responsive = TRUE
+      )
   })
   
   
@@ -1189,18 +1313,102 @@ server <- function(input, output, session) {
   })
   
   # Bar chart of the ten largest routes.
-  output$route_bar <- renderPlot({
-    largest_routes <- top_10_routes()
-    validate(need(nrow(largest_routes) > 0, "No valid interstate route records available."))
+  # Bar chart of the ten largest routes.
+  output$route_bar <- renderPlotly({
     
-    bar_color <- if (input$route_direction == "in") "#78b4ff" else "#f6b36e"
-    ggplot(largest_routes, aes(x = reorder(partner_state, exemptions), y = exemptions)) +
-      geom_bar(stat = "identity", fill = bar_color, width = .75) + coord_flip() +
-      labs(x = NULL, y = "Reported IRS exemptions (N2)") +
-      scale_y_continuous(labels = function(x) format(x, big.mark = ",", trim = TRUE)) +
-      atlas_chart_theme() +
-      theme(panel.grid.major.y = element_blank(),
-            plot.margin = margin(10, 15, 10, 5))
+    largest_routes <- top_10_routes()
+    
+    validate(need(nrow(largest_routes) > 0,
+                  "No valid interstate route records available."))
+    
+    bar_color <- if (input$route_direction == "in")
+      "#78b4ff" else "#f6b36e"
+    
+    chart_font <- paste(
+      "-apple-system, BlinkMacSystemFont,",
+      "'SF Pro Display', 'SF Pro Text',",
+      "system-ui, 'Helvetica Neue', Arial, sans-serif"
+    )
+    
+    plot_ly(
+      data = largest_routes,
+      x = ~exemptions,
+      y = ~partner_state,
+      type = "bar",
+      orientation = "h",
+      marker = list(color = bar_color),
+      hovertemplate = paste0(
+        "%{y}<br>",
+        "Reported IRS exemptions: %{x:,d}",
+        "<extra></extra>"
+      )
+    ) %>%
+      layout(
+        font = list(
+          family = chart_font,
+          size = 20,
+          color = "#f1f5fb"
+        ),
+        
+        xaxis = list(
+          title = list(
+            text = "Reported IRS exemptions (N2)",
+            font = list(
+              family = chart_font,
+              size = 24
+            ),
+            standoff = 16
+          ),
+          tickfont = list(
+            family = chart_font,
+            size = 19
+          ),
+          tickformat = ",d",
+          gridcolor = "#405675",
+          automargin = TRUE,
+          rangemode = "tozero"
+        ),
+        
+        yaxis = list(
+          title = "",
+          tickfont = list(
+            family = chart_font,
+            size = 20
+          ),
+          categoryorder = "array",
+          categoryarray = rev(
+            as.character(largest_routes$partner_state)
+          ),
+          showgrid = FALSE,
+          automargin = TRUE
+        ),
+        
+        margin = list(
+          l = 190,
+          r = 30,
+          t = 20,
+          b = 85
+        ),
+        
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor = "rgba(0,0,0,0)",
+        
+        hoverlabel = list(
+          bgcolor = "#101f35",
+          font = list(
+            family = chart_font,
+            size = 18,
+            color = "#f1f5fb"
+          )
+        ),
+        
+        bargap = 0.25,
+        showlegend = FALSE
+      ) %>%
+      config(
+        displaylogo = FALSE,
+        responsive = TRUE
+      )
   })
   
   # Table of every route (including routes with missing counts).

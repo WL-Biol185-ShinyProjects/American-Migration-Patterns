@@ -233,8 +233,9 @@ overview_tab <- function() {
         story_detail("NOW", "Investigate the COVID-era rankings",
                      "Compare reporting periods to see whether the states at the top and bottom of the ranking change.")),
       uiOutput("ranking_period_note"),
-      plotOutput("net_rank_plot", height = "440px")))
+      plotlyOutput("net_rank_plot", height = "620px")))
 }
+
 
 
 # =============================================================================
@@ -343,14 +344,14 @@ migration_routes_tab <- function() {
       uiOutput("route_kpis")),
     
     # --- Chart and table side by side ---
-    div(class = "two-even",
+    div(class = "route-results",
         section_card(
           "Top 10 interstate routes",
           p(
             "Explore the top 10 interstate routes to see where Americans were heading."
           ),
           uiOutput("route_chart_period_note"),
-          plotOutput("route_bar", height = "460px")),
+          plotlyOutput("route_bar", height = "560px")),
         section_card(
           "All available route records",
           
@@ -994,10 +995,71 @@ app_js <- "$(document).on('shiny:connected', function() {
 
 ui <- fluidPage(
   # Page title, CSS and JavaScript
-  tags$head(tags$title("American Migration Atlas — R Shiny"),
-            tags$style(HTML(app_css)),
-            tags$script(HTML(app_js))),
-  
+  tags$head(
+    tags$title("American Migration Atlas – R Shiny"),
+    tags$style(HTML(app_css)),
+    
+    tags$style(HTML("
+      :root {
+        --atlas-font: -apple-system, BlinkMacSystemFont,
+        'SF Pro Display', 'SF Pro Text', system-ui,
+        'Helvetica Neue', Arial, sans-serif;
+      }
+
+      html body,
+      body .atlas-main,
+      body .atlas-main h1,
+      body .atlas-main h2,
+      body .atlas-main h3,
+      body .atlas-main h4,
+      body .atlas-main p,
+      body .atlas-main label,
+      body .atlas-main summary,
+      body .atlas-main table,
+      body .atlas-main table th,
+      body .atlas-main table td,
+      body .atlas-sidebar,
+      body .atlas-sidebar button,
+      body .selectize-input,
+      body .selectize-dropdown,
+      body .dataTables_wrapper,
+      body .dt-container,
+      body .atlas-main .js-plotly-plot svg text {
+        font-family: var(--atlas-font) !important;
+      }
+
+      body .atlas-sidebar .atlas-brand {
+        font-family: var(--atlas-font) !important;
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.8px;
+        line-height: 1.15;
+      }
+    ")),
+    tags$style(HTML("
+  body .atlas-main .route-results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    width: 100%;
+  }
+
+  body .atlas-main .route-results > .atlas-card {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 0;
+    box-sizing: border-box;
+  }
+
+  body .atlas-main #route_bar {
+    width: 100% !important;
+  }
+
+  body .atlas-main #route_table {
+    width: 100% !important;
+  }
+")),
+    tags$script(HTML(app_js))),
   # Keyboard-accessibility link (visible only when tabbing to it)
   tags$a(href = "#atlas_main", class = "atlas-skip-link", "Skip to main content"),
   
