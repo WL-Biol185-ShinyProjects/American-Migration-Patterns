@@ -518,8 +518,20 @@ data_and_methods_tab <- function() {
                  tags$summary(tags$span(class = "story-step-title", heading)),
                  div(class = "methods-detail-body", ...))
   }
-  source_card <- function(title, description, years, website, groups) {
+  # Decorative outline icons, matching the navy-and-gold methods illustrations.
+  methods_source_icon <- function(symbol) {
+    paths <- switch(symbol,
+                    census = '<path d="M3 10h18L12 4 3 10Z"/><path d="M4 20h16M3 22h18M6 10v10M10 10v10M14 10v10M18 10v10"/>',
+                    survey = '<rect x="3" y="12" width="5" height="9" rx="1.3"/><rect x="9.5" y="3" width="5" height="18" rx="1.3"/><rect x="16" y="8" width="5" height="13" rx="1.3"/>',
+                    irs = '<path d="M21 7H3m5-5L3 7l5 5M3 17h18m-5-5 5 5-5 5"/>'
+    )
+    if (is.null(paths)) return(NULL)
+    div(class = "methods-source-icon", `aria-hidden` = "true",
+        HTML(paste0('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">', paths, '</svg>')))
+  }
+  source_card <- function(title, description, years, website, groups, symbol) {
     div(class = "methods-source-card",
+        methods_source_icon(symbol),
         h3(title), p(class = "methods-description", description),
         div(class = "methods-years", years),
         tags$a(href = website$url, target = "_blank", rel = "noopener noreferrer",
@@ -541,6 +553,8 @@ data_and_methods_tab <- function() {
         .atlas-main .methods-redesign .methods-source-card,
         .atlas-main .methods-redesign .methods-inner-card {background:#203954;border:1px solid #405675;border-radius:12px;padding:20px;min-width:0;box-sizing:border-box;}
         .atlas-main .methods-redesign .methods-source-card {display:flex;flex-direction:column;}
+        .atlas-main .methods-redesign .methods-source-icon {display:flex;align-items:center;justify-content:flex-start;color:#f6c76b;margin:0 0 12px;line-height:1;flex:none;}
+        .atlas-main .methods-redesign .methods-source-icon svg {display:block;width:30px;height:30px;flex:none;}
         .atlas-main .methods-redesign .methods-source-card h3,
         .atlas-main .methods-redesign .methods-inner-card h3 {margin:0 0 10px;color:#f6c76b;font-size:22px;line-height:1.3;}
         .atlas-main .methods-redesign .methods-description {color:#c1d0e2;font-size:17px;line-height:1.5;margin-bottom:8px;}
@@ -576,11 +590,11 @@ data_and_methods_tab <- function() {
                             p(class = "atlas-sub", "Explore the original sources and download the datasets used throughout the atlas."),
                             div(class = "methods-source-grid",
                                 source_card("U.S. Census Bureau", "State population estimates", "2020–2025",
-                                            data_source_websites[[3]], c("Population estimates")),
+                                            data_source_websites[[3]], c("Population estimates"), "census"),
                                 source_card("American Community Survey", "Socioeconomic indicators · 5-year estimates", "2019–2024",
-                                            data_source_websites[[1]], c("ACS surveys")),
+                                            data_source_websites[[1]], c("ACS surveys"), "survey"),
                                 source_card("Internal Revenue Service", "Interstate migration records", "2019–2023",
-                                            data_source_websites[[2]], c("IRS inflows", "IRS outflows"))),
+                                            data_source_websites[[2]], c("IRS inflows", "IRS outflows"), "irs")),
                             div(class = "methods-download-row", downloadButton("download_master", "Export selected state dataset (CSV)"))),
                section_card("Understanding the migration data",
                             div(class = "methods-two-grid",
