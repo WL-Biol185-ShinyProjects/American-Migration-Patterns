@@ -998,12 +998,15 @@ server <- function(input, output, session) {
                  paste0(sum(states$net_exemptions > 0), " / 50"),
                  irs_period_labels[[input$irs_period]]),
         stat_box("Largest reported net gain / 1,000",
-                 format_signed(biggest_net_gain$net_per_1000), biggest_net_gain$state),
+                 format_signed(biggest_net_gain$net_per_1000), biggest_net_gain$state,
+                 icon = state_icon(biggest_net_gain$state)),
         stat_box("Largest reported net loss / 1,000",
-                 format_signed(biggest_net_loss$net_per_1000), biggest_net_loss$state),
+                 format_signed(biggest_net_loss$net_per_1000), biggest_net_loss$state,
+                 icon = state_icon(biggest_net_loss$state)),
         stat_box("Fastest population growth",
                  paste0(format_number(fastest_growing$population_growth_pct, 2), "%"),
-                 paste(fastest_growing$state, "· 2020–2025"))
+                 paste(fastest_growing$state, "· 2020–2025"),
+                 icon = state_icon(fastest_growing$state))
     )
   })
   
@@ -1317,11 +1320,56 @@ server <- function(input, output, session) {
     )
     comparison_table <- rbind(comparison_table, missing_routes_row)
     
+    # Direction of a favorable comparison, by measure (not by sign).
+    # Absolute migration counts are descriptive and depend on state size.
+    higher_favorable <- c("net_per_1000", "inflow_per_1000",
+                          "population_growth_pct", "median_household_income")
+    lower_favorable <- c("outflow_per_1000", "median_home_value", "median_rent",
+                         "rent_share_of_income_pct", "unemployment_pct",
+                         "poverty_pct", "avg_commute_minutes", "missing_routes")
+    keys <- c(comparison_metric_keys, "missing_routes")
+    raw_one <- c(vapply(comparison_metric_keys, function(k)
+      as.numeric(state_one[[k]]), numeric(1), USE.NAMES = FALSE),
+      state_one$missing_inflow_routes + state_one$missing_outflow_routes)
+    raw_two <- c(vapply(comparison_metric_keys, function(k)
+      as.numeric(state_two[[k]]), numeric(1), USE.NAMES = FALSE),
+      state_two$missing_inflow_routes + state_two$missing_outflow_routes)
+    direction <- ifelse(keys %in% higher_favorable, 1L,
+                        ifelse(keys %in% lower_favorable, -1L, 0L))
+    # Do not highlight differences that disappear at the displayed precision,
+    # or compare IRS migration outcomes when either state has partial totals.
+    comparable <- is.finite(raw_one) & is.finite(raw_two) & direction != 0L &
+      comparison_table$state_one_values != comparison_table$state_two_values
+    if (!isFALSE(state_one$has_missing_routes[[1]]) ||
+        !isFALSE(state_two$has_missing_routes[[1]])) {
+      comparable[keys %in% irs_metric_keys] <- FALSE
+    }
+    comparable[is.na(comparable)] <- FALSE
+    preference <- rep(0, length(keys))
+    preference[comparable] <- sign(raw_one[comparable] - raw_two[comparable]) *
+      direction[comparable]
+    
+    # Only the generated numeric spans are rendered as HTML; all measure
+    # labels retain DT's normal escaping. CSS is scoped to this table.
+    wrap_value <- function(value, preference) {
+      cls <- ifelse(preference > 0, "compare-favorable",
+                    ifelse(preference < 0, "compare-less-favorable", "compare-neutral"))
+      tip <- ifelse(preference > 0, "More favorable relative to the other state",
+                    ifelse(preference < 0, "Less favorable relative to the other state",
+                           "Neutral, tied, incomplete or unavailable"))
+      paste0('<span class="compare-value ', cls, '" title="', tip, '">',
+             htmltools::htmlEscape(as.character(value)), '</span>')
+    }
+    comparison_table$state_one_values <- wrap_value(comparison_table$state_one_values, preference)
+    comparison_table$state_two_values <- wrap_value(comparison_table$state_two_values, -preference)
+    
     # Use the state names as the column headings.
     names(comparison_table)[2:3] <- c(state_one$state, state_two$state)
     
-    datatable(comparison_table, rownames = FALSE,
-              options = list(pageLength = 18, dom = "t", ordering = FALSE))
+    datatable(comparison_table, rownames = FALSE, escape = 1,
+              options = list(pageLength = 18, dom = "t", ordering = FALSE,
+                             autoWidth = FALSE,
+                             columnDefs = list(list(targets = c(1, 2), className = "dt-right"))))
   })
   
   
